@@ -13,18 +13,18 @@
 
 ## 翻译
 
-| 主题 | 中文 | 英文 | 搭配 | 提示 |
-| --- | --- | --- | --- | --- |
-| 雨水利用 | 每逢大雨，屋顶花园就像一块海绵，吸收一部分雨水。 | During heavy rain, the rooftop garden acts like a sponge, soaking up some of the rainwater. | heavy rain=大雨；rooftop garden=屋顶花园；acts like a sponge=像海绵一样；soaking up=吸收 | 用现在分词短语补充说明花园如何发挥作用。 |
-| 雨水利用 | 储水罐越大，旱季可用于灌溉的水就越多。 | The larger the tank, the more water is available for irrigation during the dry season. | the larger=越大；the more water=越多的水；available for irrigation=可用于灌溉的；dry season=旱季 | 两个比较级前都要加 the。 |
+| 主题 | 中文 | 英文 | 搭配 | 提示 | 复盘点 |
+| --- | --- | --- | --- | --- | --- |
+| 雨水利用 | 每逢大雨，屋顶花园就像一块海绵，吸收一部分雨水。 | During heavy rain, the rooftop garden acts like a sponge, soaking up some of the rainwater. | heavy rain=大雨；rooftop garden=屋顶花园；acts like a sponge=像海绵一样；soaking up=吸收 | 用现在分词短语补充说明花园如何发挥作用。 | soaking up |
+| 雨水利用 | 储水罐越大，旱季可用于灌溉的水就越多。 | The larger the tank, the more water is available for irrigation during the dry season. | the larger=越大；the more water=越多的水；available for irrigation=可用于灌溉的；dry season=旱季 | 两个比较级前都要加 the。 | the more water |
 
 ## 写作
 
-| 主题 | 段落 | 中文 | 英文 | 搭配 | 提示 |
-| --- | --- | --- | --- | --- | --- |
-| 共享花园 | 开头 | 在邻里之间很少有机会见面的城市里，共享花园能给人们一个经常碰面的理由。 | In cities where neighbors rarely meet, a shared garden can give them a reason to gather regularly. | shared garden=共享花园；gather regularly=定期聚在一起 | 从具体的城市生活现象引出观点。 |
-| 共享花园 | 主体 | 例如，两位居民起初可能只是轮流浇菜，后来却开始交换食谱。 | For example, two residents may start by taking turns to water the vegetables and end up exchanging recipes. | taking turns=轮流；water the vegetables=给蔬菜浇水；exchanging recipes=交换食谱 | 用前后变化展示邻里关系如何发展。 |
-| 共享花园 | 结尾 | 因此，衡量一座花园是否成功时，城市规划者既要看它带来了多少收成，也要看它促成了多少邻里交往。 | City planners should therefore judge a garden by both the food it produces and the connections it fosters. | city planners=城市规划者；the food it produces=它产出的食物；the connections it fosters=它促成的联系 | 用 both 和 and 并列两个评价标准。 |
+| 主题 | 段落 | 中文 | 英文 | 搭配 | 提示 | 复盘点 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 共享花园 | 开头 | 在邻里之间很少有机会见面的城市里，共享花园能给人们一个经常碰面的理由。 | In cities where neighbors rarely meet, a shared garden can give them a reason to gather regularly. | shared garden=共享花园；gather regularly=定期聚在一起 | 从具体的城市生活现象引出观点。 | a reason to gather |
+| 共享花园 | 主体 | 例如，两位居民起初可能只是轮流浇菜，后来却开始交换食谱。 | For example, two residents may start by taking turns to water the vegetables and end up exchanging recipes. | taking turns=轮流；water the vegetables=给蔬菜浇水；exchanging recipes=交换食谱 | 用前后变化展示邻里关系如何发展。 | end up exchanging |
+| 共享花园 | 结尾 | 因此，衡量一座花园是否成功时，城市规划者既要看它带来了多少收成，也要看它促成了多少邻里交往。 | City planners should therefore judge a garden by both the food it produces and the connections it fosters. | city planners=城市规划者；the food it produces=它产出的食物；the connections it fosters=它促成的联系 | 用 both 和 and 并列两个评价标准。 | both |
 
 ## 阅读
 
