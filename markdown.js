@@ -15,7 +15,7 @@
   const choices = ['A', 'B', 'C', 'D'];
   const paragraphs = new Map([['开头', 1], ['主体', 2], ['结尾', 3], ['1', 1], ['2', 2], ['3', 3]]);
   const words = {required: ['单词', '释义'], optional: ['词性', '音标', '英文例句', '中文例句', '分组']};
-  const sentences = {required: ['中文', '英文'], optional: ['主题', '搭配', '提示']};
+  const sentences = {required: ['中文', '英文'], optional: ['主题', '搭配', '提示', '复盘点']};
   const drills = {required: ['原文', '问题', ...choices, '答案'], optional: ['主题', '搭配', '解析']};
   const schema = {
     words, translation: sentences, writing: {...sentences, optional: [...sentences.optional, '段落']},
@@ -75,6 +75,24 @@
     return {page, columns, required, width: headers.length};
   }
 
+  // Inspect token boundaries in the original text so the offset can be used
+  // directly for slicing. A compound or a contraction counts as one word.
+  function studyFocusIndex(en, focus) {
+    if (typeof en !== 'string' || typeof focus !== 'string' || !focus.trim()) return -1;
+    const tokens = [...en.matchAll(/[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*(?:['’‐‑-][\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*)*/gu)];
+    const ends = new Set(tokens.map(token => token.index + token[0].length));
+    const target = focus.toLowerCase();
+    let found = -1;
+    for (const {index} of tokens) {
+      const end = index + focus.length;
+      if (!ends.has(end) || en.slice(index, end).toLowerCase() !== target) continue;
+      if (found !== -1) return -1;
+      found = index;
+    }
+    return found;
+  }
+  window.studyFocusIndex = studyFocusIndex;
+
   function makeItem(page, fields) {
     if (page === 'words') {
       const group = fields.分组 || defaultGroup;
@@ -94,6 +112,11 @@
     const topic = fields.主题 || defaultGroup;
     if (page === 'translation' || page === 'writing') {
       const data = {topic, zh: fields.中文, en: fields.英文, phrases, note: fields.提示 || ''};
+      if (fields.复盘点) {
+        const index = studyFocusIndex(data.en, fields.复盘点);
+        if (index < 0) throw new Error('「复盘点」须是英文中只出现一次的完整词或连续短语。重复时请连同相邻词一起填写。');
+        data.focus = data.en.slice(index, index + fields.复盘点.length);
+      }
       if (page === 'writing') {
         data.paragraph = paragraphs.get(fields.段落 || '开头');
         if (!data.paragraph) throw new Error('段落请填「开头」「主体」或「结尾」。');

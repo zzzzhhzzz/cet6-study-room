@@ -42,13 +42,11 @@ select{font-size:1.92rem;line-height:1.2;min-height:3.12rem;padding:.22rem 3.45r
 .select svg{position:absolute;right:.95rem;pointer-events:none}
 .bar:has(.shuffle) select{border-radius:5rem}
 .tabs{gap:2rem}
-.tabs button{position:relative;font-size:2.04rem}
+.tabs button,.tabs span{position:relative;font-size:2.04rem}
 .tabs .on,.favorite.saved,.explain b,strong{color:var(--blue)}
 .tabs .on::after,.english strong:after{content:"";position:absolute;width:105%;bottom:-.65rem;left:-2%;height:.35rem;border-top:.28rem solid var(--blue);border-radius:68%;transform:rotate(-2deg)}
 .favorite{padding:.4rem .15rem}
 .favorite.saved svg{fill:currentColor}
-.progress{margin-top:.9rem;height:.52rem;background:#21130016;border-radius:1rem}
-.progress i{display:block;min-width:.62rem;height:100%;background:var(--blue);border-radius:1rem}
 .scene{flex:1;display:flex;position:relative;align-items:center;min-height:42.4rem}
 .copy,.intro{position:relative;z-index:1;min-width:0;width:51%;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:1.7rem 0 2.05rem}
 .copy{gap:1.05rem}
@@ -200,7 +198,6 @@ dialog p,.privacy button{font-size:1.45rem;line-height:1.5;margin:1rem 0}
   .tabs:not(:empty){width:100%;order:3;justify-content:space-between;padding:.25rem 0 .48rem;gap:0}
   .tabs button,.tabs span{font-size:1.18rem}
   .tabs .on:after{border-width:.15rem;bottom:-.6rem}
-  .progress{height:.28rem;margin-top:.53rem}
   .scene{flex-direction:column;justify-content:space-evenly;min-height:0;padding:1rem 0 1.25rem;gap:1.5rem}
   .copy,.intro,.flash .copy,.sentences .copy,.writing .copy,.drill .copy{padding:0;width:100%;min-height:0;gap:.55rem}
   .art,.cover .art{position:relative;width:100%;right:0;max-width:33rem;align-self:center}

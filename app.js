@@ -34,8 +34,8 @@ const imported = window.createStudyImports({
   removeItem:key=>localStorage.removeItem(key)
 });
 function indexImports(items) {
-  for (const {page,data,id} of items) {
-    const lesson = {...data, topic:'导入 · '+(data.group||data.topic), imported:true};
+  for (const {page,data,id,addedOn} of items) {
+    const lesson = {...data, topic:'导入 · '+(data.group||data.topic), imported:true, addedOn};
     indexLesson(page,lesson,id);
     lists[page].push(lesson);
   }
@@ -66,8 +66,9 @@ function toast(msg){
 }
 const primary = 'pill blue';
 let page, deck=[], row, filter='', mode=0, reveal=true, answer=-1, draft='', openWords=new Set();
-let shuffled=false, trail=[], popup='', resultRows=[], limit=40, speech;
-const pageKey = ()=>sections.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+let shuffled=false, popup='', resultRows=[], limit=40, speech;
+const pageKey = ()=>[...sections,'review','recall','game'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+const drafts=new Map();
 const topicList = pp=>[...new Set(lists[pp].map(x=>x.topic))];
 function buildDeck(){
   let items=lists[page];
@@ -87,13 +88,24 @@ function buildDeck(){
 }
 function start(target, key){
   panel.close(); stopSpeech();
-  page=target; mode=0; filter=''; shuffled=false; trail=[];
-  row=null;
-  if(page==='home'){render();return}
+  page=target; mode=0; filter=''; shuffled=false;
+  row=null;deck=[];
+  if(!sections.includes(page)){render();return}
   const chosen=byKey.get(key||state.pos[page])||lists[page][0];
   if(page!=='words'||chosen.imported)filter=chosen.topic;
   if(page==='writing')mode=chosen.paragraph-1;
-  buildDeck();showRow(deck.includes(chosen)?chosen:deck[0]);
+  if(page==='translation')mode=studio.preferences.translationMode;
+  if(page==='words'&&chosen.key===state.pos.words){
+    const saved=studio.preferences.wordFilter;
+    if(!saved||['不熟词表','待学词表','例句精读',...topicList('words')].includes(saved))filter=saved||'';
+    shuffled=studio.preferences.shuffled;
+  }
+  buildDeck();
+  if(page==='words'&&!deck.includes(chosen)){
+    filter=chosen.imported?chosen.topic:'';
+    buildDeck();
+  }
+  showRow(deck.includes(chosen)?chosen:deck[0]);
 }
 function jump(key){
   const target = byKey.get(key)?.page;
@@ -105,8 +117,10 @@ function showRow(next){
   stopSpeech();
   row=next;
   if(page==='translation'&&mode===3&&!row?.note)mode=0;
-  answer=-1; draft='';openWords.clear();
-  reveal=page==='translation'?(mode===0||mode===3):page!=='listening';
+  answer=-1; draft=drafts.get(row?.key)||'';openWords.clear();
+  reveal=page==='words'?studio.preferences.showMeaning:page==='translation'?(mode===0||mode===3):page!=='listening';
+  if(page==='words')studio.remember({wordFilter:filter,shuffled});
+  if(page==='translation')studio.remember({translationMode:mode});
   if(row){
     state.history=[row.key,...state.history.filter(k=>k!==row.key)].slice(0,40);
     state.pos[page]=row.key;save();
@@ -120,13 +134,11 @@ function step(n){
     chooseFilter(groups[(groups.indexOf(filter)+n+groups.length)%groups.length]);return;
   }
   const i=deck.indexOf(row);
-  if(page==='words'&&n>0)trail=[row,...trail.filter(t=>t!==row)].slice(0,5);
-  else trail=[];
   showRow(deck[(i+n+deck.length)%deck.length]);
   if(n>0 && i===deck.length-1)toast('本组已练完，回到第一项');
 }
 function chooseFilter(v){
-  filter=v;trail=[];buildDeck();
+  filter=v;buildDeck();
   if(!deck.length && page==='writing'){
     const first=lists.writing.find(r=>r.topic===filter);
     if(first){mode=first.paragraph-1;buildDeck()}
@@ -138,12 +150,13 @@ function markWord(hard){
   state.known=state.known.filter(k=>k!==key);
   state.hard=state.hard.filter(k=>k!==key);
   state[hard?'hard':'known'].unshift(key);
+  studio.wordMark(key,hard);
   save();
   if(!hard&&['待学词表','不熟词表'].includes(filter)){
-    deck.splice(pos,1);trail=[];
+    deck.splice(pos,1);
     showRow(deck[pos]||deck[0]);
   }else step(1);
-  toast(hard?'已加入不熟词表':'已标记为会了');
+  toast(hard?'已加入不熟词表 · 明天复习':'已标记为会了');
 }
 function star(){
   const on=state.stars.includes(row.key);
@@ -162,7 +175,7 @@ function shortcutHints(){
   };
   const unit=page==='words'?'换词':page==='writing'&&mode===3?'换篇':
     (page==='translation'||page==='writing')?'换句':'换题';
-  const keys=page==='home'?[['↵',state.history.length?'继续学习':'开始背词']]:
+  const keys=page==='home'?[['↵',studio.homeAction().label]]:
     row?[['← →',unit],...middle[page]]:[];
   keys.push(['/','搜索']);
   return '<div class="shortcuts" aria-label="快捷键">'+keys.map(([key,label])=>
@@ -186,12 +199,14 @@ function toolbar(){
     if(page==='translation'&&i===3&&!row?.note)return '';
     return button('tab:'+i,t,i===mode?'on':'');
   }).join('');
-  const controls=words? select([['','全部单词'],['待学词表','待学词表'],['不熟词表','不熟词表'],['例句精读','例句精读'],...topics])+button('shuffle',icon('shuffle')+(shuffled?'顺序练习':'乱序练习'),'push shuffle'):
+  const controls=words? select([['','全部单词'],['待学词表','待学词表'],['不熟词表','不熟词表'],['例句精读','例句精读'],...topics])+
+    `<label class="meaning-pref"><input id="default-meaning" type="checkbox" ${studio.preferences.showMeaning?'checked':''}>默认显示释义</label>`+
+    button('shuffle',icon('shuffle')+(shuffled?'顺序练习':'乱序练习'),'push shuffle',shuffled?'顺序练习':'乱序练习'):
     `<div class="tabs">${page==='exam'?`<span class="on">${row?.imported?'导入练习':'原创模拟'}</span>`+button('paper','打开本机真题 '+icon('up')):''}${available}</div><div class="push">${select(topics)}</div>`;
   return `<section class="bar"><h1>${titles[page]}</h1>${controls}
     <span class="count">${num(idx)} / ${num(fullArticle?topics.length:deck.length)}</span>
     ${row?button('star',icon('star'),'favorite '+(state.stars.includes(row.key)?'saved':''),state.stars.includes(row.key)?'取消收藏':'收藏当前内容'):''}
-    </section>${words?`<div class="progress"><i style="width:${idx/Math.max(1,deck.length)*100}%"></i></div>`:''}`;
+    </section>${words&&deck.length?`<div class="scrub"><input id="word-position" aria-label="跳到第几个单词" type="range" min="1" max="${deck.length}" step="1" value="${idx}" aria-valuetext="第 ${idx} 个，共 ${deck.length} 个" style="--at:${deck.length>1?(idx-1)*100/(deck.length-1):100}%" ${deck.length===1?'disabled':''}><output for="word-position"></output></div>`:''}`;
 }
 // Each position is relative to the paper feather in its own illustration.
 const positions = {
@@ -212,26 +227,18 @@ function wing(art, pairs, caption='', hidden=false){
     ${caption&&pairs.length?`<div class="annotation">${html(caption)}<svg viewBox="0 0 100 58" aria-hidden="true"><path d="M2 4Q23 49 96 47M84 32L96 47L75 54"/></svg></div>`:''}</aside>`;
 }
 function previousWords(){
-  const list=trail.filter(x=>x!==row);
-  for(let n=1;n<deck.length&&list.length<5;n++){
-    const old=deck[(deck.indexOf(row)+deck.length-n)%deck.length];
-    if(!list.includes(old))list.push(old);
-  }
-  return list.map(w=>[w.word,w.zh,w.key]);
+  return state.history.map(k=>byKey.get(k)).filter(w=>w?.page==='words'&&w!==row)
+    .slice(0,5).map(w=>[w.word,w.zh,w.key]);
 }
 function home(){
-  const last=byKey.get(state.history[0]);
-  const next=last||WORDS[0];
-  const items=next.imported?lists[next.page].filter(r=>r.topic===next.topic):lists[next.page];
   const entries=[['listening','听力'],['vocabulary','词汇'],['writing','写作'],['translation','翻译'],['reading','阅读']];
   const shortcuts=['listening','words','writing','translation','reading'];
   const links=entries.map(([word,zh],i)=>[word,zh,state.pos[shortcuts[i]]||lists[shortcuts[i]][0].key]);
   return `<div class="scene cover">
     <section class="intro">
-      <h1>大学英语六级</h1>
+      <h1>大学英语六级 · 复盘手册</h1>
       <div class="giant">CET-6${line}</div>
-      <div class="subtitle">${last?'上次学到 · '+titles[last.page]:'单词闪卡'} <span>${last?`${items.indexOf(next)+1} / ${items.length}`:`${items.length.toLocaleString('en-US')} 词`}</span></div>
-      ${button('jump:'+next.key,(last?'继续学习':'开始背词')+icon('up'),primary)}
+      ${studio.home()}
     </section>
     ${wing('flight',links)}
   </div>`;
@@ -256,10 +263,12 @@ function flash(){
       <div class="definition">${visible}</div>
       <div class="actions">${prev('上一张')}${button('hard','不熟','pill')}${button('know','会了 '+icon('check'),primary)}${next('下一张')}</div>
     </section>
-    ${wing('flight',review, review.length===5?'前5个词':review.length?'同组回顾':'')}
+    ${wing('flight',review,review.length?'最近看过':'')}
   </div>`;
 }
 function cloze(){
+  const index=window.studyFocusIndex(row.en,row.focus);
+  if(index>=0)return html(row.en.slice(0,index))+button('reveal','填入原词','gap')+html(row.en.slice(index+row.focus.length));
   // Hide the longest complete phrase in the sentence. Never substitute markup into user input.
   const parts=row.phrases.map(([a])=>a).filter(a=>row.en.toLowerCase().includes(a.toLowerCase())).sort((a,b)=>b.length-a.length);
   const target=parts[0]||row.en.split(/\s/).sort((a,b)=>b.length-a.length)[0];
@@ -267,10 +276,10 @@ function cloze(){
   return html(row.en.slice(0,i))+button('reveal','填入搭配','gap')+html(row.en.slice(i+target.length));
 }
 function translation(){
-  const {zh,en,phrases,note}=row, focus=phrases[2]?.[0]||phrases[0]?.[0]||'';
+  const {zh,en,phrases,note}=row, focus=row.focus||phrases[2]?.[0]||phrases[0]?.[0]||'';
   const phrase=phrases[1]||phrases[0];
 
-  const shown=reveal?emphasized(en,focus):mode===1?cloze():'';
+  const shown=reveal?(row.focus?studio.highlight(row):emphasized(en,focus)):mode===1?cloze():'';
   const input=mode===2?`<textarea autocomplete="off" spellcheck="false" placeholder="写下你的译文，再和参考译文对照" aria-label="你的译文">${html(draft)}</textarea>`:'';
   return `<div class="scene sentences">
     <section class="copy">
@@ -337,6 +346,8 @@ function fit(){
   }
 }
 function render(){
+  studio.layout(page);
+  if(studio.renderPage(page))return;
   document.title=(titles[page]||'CET-6')+' · 六级自习室';
   footer();
   const make={words:flash,translation,writing};
@@ -360,9 +371,10 @@ function search(query){
 function openPanel(type){
   popup=type; limit=40;
   pendingImport=null;
-  const title={import:'导入 Markdown',manage:'我的导入',remove:'移除导入内容',paper:'打开本机真题',stars:'我的收藏',library:'资料库',search:'搜索',history:'最近学习',erase:'清除本机记录'}[type];
+  const title={plan:'复习计划',import:'导入笔记',manage:'我的导入',remove:'移除导入内容',paper:'打开本机真题',stars:'我的收藏',library:'资料库',search:'搜索',history:'最近学习',erase:'清除本机记录'}[type];
   let body='';
-  if(type==='import'||type==='manage'||type==='remove'){
+  if(type==='plan')body=studio.settings();
+  else if(type==='import'||type==='manage'||type==='remove'){
     body=importBody(type);
   }else if(type==='paper'){
     body='<p>可以选择自己已有的真题 PDF，用浏览器在新标签页打开。文件仅在这台设备上使用，网页不会上传或保存它。</p><label class="pill pick">选择 PDF<input type="file" accept="application/pdf,.pdf" aria-label="选择本机 PDF"></label><div id="pdf-link"></div>';
@@ -373,7 +385,7 @@ function openPanel(type){
       `<b>${titles[k]}</b><span>${lists[k].length} ${k==='words'?'词':lists[k][0].choices?'题':'句'}</span>${icon('up')}`,'entry shelf')).join('')+
       '<p>点击羽毛可以回看单词或查看搭配。练习时用 ← → 切换，空格显示或隐藏答案，按 / 搜索。</p>';
   }else if(type==='erase'){
-    body=`<p>清除这个浏览器中保存的收藏、进度、不熟词表和已背标记？清除后无法恢复。</p><div class="mini">${button('history','取消','pill')}${button('confirm','确认清除',primary)}</div>`;
+    body=`<p>清除这个浏览器中的复习计划、收藏、进度、不熟词表和已背标记？已导入的材料会保留。清除后无法恢复。</p><div class="mini">${button('history','取消','pill')}${button('confirm','确认清除',primary)}</div>`;
   }else{
     body=(type==='search'?'<input aria-label="搜索内容" autocomplete="off" type="search" placeholder="搜单词、中文、主题或搭配" spellcheck="false">':'')+
       (type==='history'?`<div class="privacy"><p>${volatile?'本次进度暂时无法保存在浏览器里。':'学习记录仅保存在此浏览器。'}</p>${button('erase','清除记录')}</div>`:'')+
@@ -441,6 +453,7 @@ async function speak(){
 }
 function action(name){
   const [cmd,arg]=name.split(':');
+  if(studio.action(cmd,arg))return;
   if(['import','manage','remove','library','history','stars','search','erase','paper'].includes(cmd)){openPanel(cmd);return}
   switch(cmd){
     case 'close':panel.close();break;
@@ -457,19 +470,30 @@ function action(name){
       break;
     }
     case 'scan':previewImport($('#paste-md textarea').value);break;
+    case 'copyPrompt':{
+      const text=$('#capture-prompt'), status=$('#copy-status');
+      text.focus();text.select();
+      Promise.resolve().then(()=>navigator.clipboard.writeText(text.value)).then(()=>{
+        status.textContent='已复制，粘贴到刚才批改的对话即可。';
+      }).catch(()=>{status.textContent='请手动复制已选中的文字。'});
+      break;
+    }
     case 'cancelImport':openPanel('library');break;
     case 'morePreview':previewMore();break;
     case 'importSave':saveImport();break;
     case 'deleteImports':deleteImports();break;
     case 'more':limit+=40;results();break;
     case 'confirm':
-      state=emptyState();
+      state=emptyState();drafts.clear();studio.reset();
       try{localStorage.removeItem(storage)}catch{volatile=true}
       history.replaceState(null,'','#home');start('home');toast('学习记录已清除');break;
-    case 'navigate':location.hash=arg;break;
+    case 'navigate':panel.close();location.hash=arg;break;
     case 'jump':jump(arg);break;
     case 'all':chooseFilter('');break;
-    case 'tab':mode=Number(arg);chooseFilter(filter);break;
+    case 'tab':
+      mode=Number(arg);
+      if(page==='translation')showRow(row);else chooseFilter(filter);
+      break;
     case 'star':star();break;
     case 'prev':step(-1);break;
     case 'next':step(1);break;
@@ -504,15 +528,51 @@ document.addEventListener('click',event=>{
   const target=event.target.closest('[data-do]');
   if(target)action(target.dataset.do);
 });
-app.addEventListener('change',e=>{if(e.target.matches('select'))chooseFilter(e.target.value)});
-app.addEventListener('input',e=>{if(e.target.matches('textarea'))draft=e.target.value});
+app.addEventListener('change',e=>{
+  const field=e.target;
+  if(field.matches('.bar select'))chooseFilter(field.value);
+  if(field.id==='default-meaning'){
+    const useKeys=field.matches(':focus-visible');
+    reveal=field.checked;
+    studio.remember({showMeaning:reveal});
+    render();
+    if(useKeys)$('#default-meaning').focus({preventScroll:true});
+  }
+  if(field.id==='word-position'){
+    const useKeys=field.matches(':focus-visible');
+    const target=deck[field.valueAsNumber-1];
+    if(target&&target!==row)showRow(target);
+    if(useKeys)$('#word-position')?.focus({preventScroll:true});
+    $('.scrub')?.classList.remove('seeking');
+  }
+});
+app.addEventListener('input',e=>{
+  const field=e.target;
+  if(field.matches('.sentences textarea')&&row){
+    draft=field.value;
+    if(draft)drafts.set(row.key,draft);else drafts.delete(row.key);
+  }
+  if(field.id==='word-position'){
+    const i=field.valueAsNumber, pct=(i-1)*100/Math.max(1,deck.length-1);
+    field.style.setProperty('--at',pct+'%');
+    field.setAttribute('aria-valuetext',`第 ${i} 个，共 ${deck.length} 个`);
+    $('.bar .count').textContent=num(i)+' / '+num(deck.length);
+    const preview=$('.scrub output');
+    preview.style.setProperty('--loc',pct+'%');
+    preview.textContent=i+' · '+deck[i-1].word;
+    $('.scrub').classList.add('seeking');
+  }
+});
+app.addEventListener('pointerup',()=>$('.scrub')?.classList.remove('seeking'));
+app.addEventListener('pointercancel',()=>{if(page==='words')render()});
 document.addEventListener('keydown',e=>{
-  if(panel.open||e.defaultPrevented||e.isComposing||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey||
-    e.target.closest('textarea, input, select, [contenteditable]'))return;
+  if(page==='game'||panel.open||e.defaultPrevented||e.isComposing||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return;
   const key=e.key.toLowerCase();
+  if(key!=='escape'&&e.target.closest('textarea, input, select, [contenteditable]'))return;
+  if(studio.keydown(key,e))return;
   if(key==='/'){e.preventDefault();if(!e.repeat)openPanel('search');return}
   if(page==='home'&&key==='enter'&&!e.target.closest('button,a')){
-    e.preventDefault();if(!e.repeat)jump(state.history[0]||WORDS[0].key);return;
+    e.preventDefault();if(!e.repeat)action(studio.homeAction().cmd);return;
   }
   if(!row)return;
   if(key==='arrowright'||key==='arrowleft'){
@@ -551,7 +611,8 @@ function importBody(type){
     const groups=importGroups.map((g,i)=>`<div class="import-group">
       ${button('jump:'+g.ids[0],`<span>${labels[g.page]}</span><b>${html(g.name)}</b><small>${g.ids.length} 条</small>`+icon('up'),'entry')}
       ${button('forget:'+i,'移除','forget','移除「'+g.name+'」')}</div>`).join('');
-    return `<p>${html(imported.warning)||'点分组开始练习。导入内容只保存在此浏览器。'}</p>${groups}
+    return `<div class="import-footer">${button('openDesk','回到复盘台 '+icon('up'),primary)}${button('plan','复习计划')}</div>
+      <p id="import-summary">${html(imported.warning)||'选择分组查看原文。笔记只保存在此浏览器。'}</p>${groups}
       <div class="import-footer">${button('import','导入 Markdown',primary)}
       ${button('forget:all','清除全部导入','forget')}</div>`;
   }
@@ -560,7 +621,7 @@ function importBody(type){
       <div class="import-footer">${button('manage','取消','pill')}${button('deleteImports','确认移除',primary)}</div><p id="import-message" role="alert"></p>`;
   }
   return `<div class="md-import">
-    <p>用自己的笔记练六级。先预览，确认后只保存在此浏览器。</p>
+    <p>收录今天的词句、原译和批改，按天回看。预览后再决定何时复习，仅保存在此浏览器。</p>
     <label class="drop-area">
       <input type="file" accept=".md,.markdown" aria-label="选择 Markdown 文件">
       <strong>选择文件 ${icon('up')}</strong><span>也可以把 .md 文件拖到这里</span>
@@ -569,6 +630,11 @@ function importBody(type){
       ${button('paste','直接粘贴')}</div>
     <div id="paste-md" hidden><textarea aria-label="Markdown 文本" spellcheck="false" autocomplete="off" placeholder="- resilience：韧性&#10;- nuance：细微差别"></textarea>
       ${button('scan','预览内容','pill')}</div>
+    <details class="capture-help"><summary>让 AI 把今天的批改整理成笔记</summary>
+      <p>在可以访问项目的助手中用 <b>$cet6-capture</b>，也可以把下面这段话发到原批改对话。</p>
+      <textarea readonly id="capture-prompt" aria-label="整理批改的提示词">把我今天指定的翻译或写作批改整理成六级自习室的 UTF-8 Markdown 文件。保留首次作答，只写有依据的讲评，去掉个人信息。用「## 翻译」或「## 写作」加标准 Markdown 表格，一句一行，列为 主题 | 中文 | 英文 | 搭配 | 提示 | 复盘点。写作另加「段落」列，填开头、主体、结尾之一。英文填定稿，提示里按需保留【原译】【亮点】【改进】。复盘点填我原来写错的地方在定稿中对应的正确词或短语，必须逐字匹配且只出现一次，没把握就留空。搭配最多四组，格式为英文=中文；英文=中文。额外的生词用「## 单词」加单词 | 释义 | 分组表。表头下要有分隔行，不加代码围栏、外链或 HTML。</textarea>
+      ${button('copyPrompt','复制整理提示','pill')}<p id="copy-status" role="status"></p>
+    </details>
     <div id="preview-md" aria-live="polite"></div>
     <p id="import-message" role="alert"></p>
   </div>`;
@@ -629,6 +695,7 @@ function previewImport(source){
     ${issues?`<ul>${issues}</ul>`:''}
     ${items.length?`<div class="tally">${totals}</div>
       <details><summary>逐条核对</summary><ol id="md-rows"></ol></details>
+      ${studio.importOptions()}
       <div class="import-footer">${button('cancelImport','取消','pill')}${button('importSave','确认导入 '+icon('check'),primary)}</div>`
     :`<p>${skipped&&!errors.length?'这些资料已经导入过了。':'请对照模板检查表头。单词也可以写成「- nuance：细微差别」。'}</p>`}`;
   if(items.length){
@@ -637,7 +704,7 @@ function previewImport(source){
       if(details.open&&!details.querySelector('li'))previewMore();
     };
   }
-  $('#preview-md').scrollIntoView({block:'nearest'});
+  $('#preview-md').scrollIntoView({block:'end'});
 }
 function previewMore(){
   const list=$('#md-rows'), {items}=pendingImport;
@@ -645,7 +712,7 @@ function previewMore(){
   $('#preview-md [data-do="morePreview"]')?.remove();
   for(const {page,data} of items.slice(start,start+30)){
     const li=document.createElement('li');
-    li.textContent=[labels[page],data.word,data.zh,data.en,data.cn,data.question,...(data.choices||[]),data.note].filter(Boolean).join(' · ');
+    li.textContent=[labels[page],data.word,data.zh,data.en,data.focus&&'复盘点「'+data.focus+'」',data.cn,data.question,...(data.choices||[]),data.note].filter(Boolean).join(' · ');
     list.append(li);
   }
   if(list.childElementCount<items.length)list.insertAdjacentHTML('afterend',button('morePreview','继续查看','pill'));
@@ -653,21 +720,26 @@ function previewMore(){
 function saveImport(){
   if(!pendingImport?.items.length)return;
   let added;
-  try{added=imported.add(pendingImport.items)}
+  const when=$('#first-review').value;
+  const date=window.studySchedule.today();
+  try{added=imported.add(pendingImport.items,date)}
   catch(e){$('#import-message').textContent=e.message;return}
   indexImports(added);
+  const summary=studio.enroll(added.map(x=>x.id),when,date);
   const n=added.length;
   pendingImport=null;
   render();
   openPanel('manage');
   $('#panel-title').textContent=`已导入 ${n} 条`;
+  $('#import-summary').textContent=summary;
 }
 function deleteImports(){
   if(!removal)return;
   const ids=new Set(removal.ids);
   try{imported.remove(ids)}
   catch(e){$('#import-message').textContent=e.message;return}
-  for(const id of ids)byKey.delete(id);
+  for(const id of ids){byKey.delete(id);drafts.delete(id)}
+  studio.remove(ids);
   for(const p of sections){
     const keep=lists[p].filter(x=>!ids.has(x.key));
     lists[p].length=0;
@@ -683,7 +755,6 @@ function deleteImports(){
     start('home');
   }else{
     deck=deck.filter(x=>byKey.has(x.key));
-    trail=trail.filter(x=>byKey.has(x.key));
     render();
   }
   openPanel(imported.rows.length?'manage':'library');
@@ -693,4 +764,5 @@ panel.addEventListener('close',()=>{
   pendingImport=null;removal=null;importGroups=[];resultRows=[];
   panel.replaceChildren();
 });
+studio.init();
 start(pageKey());

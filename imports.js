@@ -18,6 +18,7 @@ window.createStudyImports = function createStudyImports(storage) {
     if (!strings(d.topic,d.en,d.note) || !d.topic || !d.en || !Array.isArray(d.phrases) ||
         !d.phrases.every(pair => Array.isArray(pair) && pair.length === 2 && strings(...pair))) return false;
     if (page === 'writing' || page === 'translation') {
+      if (d.focus != null && (!strings(d.focus) || window.studyFocusIndex(d.en,d.focus)<0)) return false;
       return strings(d.zh) && d.zh && (page !== 'writing' || [1,2,3].includes(d.paragraph));
     }
     return strings(d.question) && d.question && Array.isArray(d.choices) && d.choices.length === 4 &&
@@ -61,9 +62,9 @@ window.createStudyImports = function createStudyImports(storage) {
     });
     return result;
   }
-  function add(entries) {
+  function add(entries, addedOn) {
     const token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b=>b.toString(16).padStart(2,'0')).join('');
-    const added = entries.map(({page, data}, i)=>({page, data, id:`md-${token}-${i}`}));
+    const added = entries.map(({page, data}, i)=>({page, data, id:`md-${token}-${i}`,...(addedOn?{addedOn}:{})}));
     if (!added.length || !added.every(valid)) throw new Error('这批内容没有通过格式检查，请核对模板。');
     commit(rows.concat(added));
     return added;
