@@ -76,6 +76,15 @@
 
 </details>
 
+## 用 Codex 调整自习室
+
+用 Codex 打开项目根目录后，可以直接试试这两个技能。平时打开网页学习无需 Codex。
+
+| 技能 | 可以这样说 |
+| --- | --- |
+| [调整设置](.agents/skills/cet6-customize/SKILL.md) | `$cet6-customize 把手机上的翻译原文放大一成，别动英文和导航。` |
+| [导入资料](.agents/skills/cet6-import/SKILL.md) | `$cet6-import 把这份笔记整理成可导入的 Markdown，检查重复和漏项。` |
+
 <details>
 <summary><strong>开发与许可</strong></summary>
 

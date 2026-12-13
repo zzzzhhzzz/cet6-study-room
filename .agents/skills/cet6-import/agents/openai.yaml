@@ -1,0 +1,4 @@
+interface:
+  display_name: "六级自习室 · 导入资料"
+  short_description: "把单词、笔记和练习题整理成六级自习室可导入的 Markdown 并校验"
+  default_prompt: "用 $cet6-import 把这份复习笔记整理成六级自习室的 Markdown 文件，检查格式并给我分组统计。"
