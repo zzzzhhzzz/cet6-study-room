@@ -58,14 +58,22 @@ async function main(args) {
 
   // Run only the project's parser. Markdown enters the context as data, never code.
   const parser = fs.readFileSync(path.join(root, 'markdown.js'), 'utf8');
+  const context = {text};
   const {items, skipped, errors} = vm.runInNewContext(
     'globalThis.window = {};\n' + parser + '\nwindow.parseStudyMarkdown(text)',
-    {text}, {timeout: 5000, contextCodeGeneration: {strings: false, wasm: false}}
+    context, {timeout: 5000, contextCodeGeneration: {strings: false, wasm: false}}
   );
   const modules = {words: '单词', translation: '翻译', writing: '写作', reading: '阅读', exam: '真题', listening: '听力'};
   console.log(`可导入 ${items.length} 条，文件内重复 ${skipped} 条，格式错误 ${errors.length} 条。`);
   console.log(Object.entries(modules).map(([page, label]) =>
     label + ' ' + items.filter(item => item.page === page).length).join(' · '));
+  const sentences = items.filter(item => item.page === 'translation' || item.page === 'writing');
+  if (sentences.length) {
+    if (context.window.studyFocusIndex) {
+      const count = sentences.filter(item => item.data.focus).length;
+      console.log(`翻译和写作共 ${sentences.length} 条，其中 ${count} 条指定了复盘点。`);
+    } else if (text.includes('复盘点')) console.log('此项目的解析器不支持「复盘点」列。');
+  }
   for (const {line, message} of errors.slice(0, 8)) console.log(`第 ${line} 行　${message}`);
   if (errors.length > 8) console.log(`另有 ${errors.length - 8} 处错误，请修正后再检查。`);
   if (!items.length && !errors.length) console.log('未找到练习，请检查模块标题、表头和分隔行。');
