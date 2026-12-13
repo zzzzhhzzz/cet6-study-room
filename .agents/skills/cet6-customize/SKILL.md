@@ -18,7 +18,9 @@ description: 为六级自习室解释、预览或修改本地网页的字体、�
 
 | 目标 | 文件与定位词 |
 | --- | --- |
-| 导航、按钮、页脚 | `style.css` 的 `body,button,select,input,textarea`、`.bar`、`.tabs`、`.actions`、`footer a` |
+| 导航、按钮、页脚 | `style.css` 的 `body,button,select,input,textarea`、`.bar`、`.tabs`、`.actions`、`footer button` |
+| 复盘台、专注模式和单词进度 | `review.js`、`review.css` 的 `.review-desk`、`.focus-mode`、`.scrub`。默认释义在单词页切换，复习间隔在复盘台的「复习计划」调整 |
+| 拾羽 | `game.js`、`game.css` 的 `.fg`，一局最多五条。用虚构笔记验证，避免写入个人进度 |
 | 中文正文 | 闪卡释义 `.meaning`、例句译文 `.cn`、翻译与作文共用 `.source`、长句 `.source.small`、提示 `.note`、解析 `.explain` |
 | 英文、音标、混排 | `--italic`、`.word`、`.english`、`.article p,.passage`、`.pronounce` |
 | 纸张与配色 | `:root` 中的 `--paper`、`--ink`、`--blue`、`--red`，纸张颗粒来自 `body::after` |
