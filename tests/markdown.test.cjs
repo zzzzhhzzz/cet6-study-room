@@ -8,6 +8,7 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const context = {window: {}};
 vm.runInNewContext(read('markdown.js'), context, {timeout: 1000});
 const parse = text => JSON.parse(JSON.stringify(context.window.parseStudyMarkdown(text)));
+const focusIndex = context.window.studyFocusIndex;
 const lines = (...rows) => parse(rows.join('\n'));
 const drillHeader = '原文 | 问题 | A | B | C | D | 答案';
 const drillDivider = '--- | --- | --- | --- | --- | --- | ---';
@@ -83,6 +84,52 @@ test('翻译与作文共享可选搭配和提示，句对按模块去重，段�
   assert.deepEqual(items[0].data.phrases, [['spring', '春天'], ['is here', '来了']]);
   assert.deepEqual(items[1].data, {zh: '下雨了。', en: 'It rains.', topic: '我的导入', phrases: [], note: ''});
   assert.deepEqual(items.slice(2).map(i => i.data.paragraph), [1, 2, 3]);
+});
+
+test('批改样例的遮盖位置来自纠错点，保留其余语境和原译', () => {
+  const {items, errors} = parse(read('examples/translation-review.md'));
+  assert.deepEqual(errors, []);
+  const {en, focus, note} = items.find(item => item.page === 'translation').data;
+  assert.equal(focus, 'into');
+  const start = focusIndex(en, focus);
+  assert.equal(en.slice(0, start) + '___' + en.slice(start + focus.length),
+    'In recent years, more and more cities have turned abandoned factories ___ public spaces.');
+  assert.match(note, /factories to public spaces/);
+});
+
+test('翻译和写作从参考英文保留复盘点原貌，空列保持旧数据结构', () => {
+  const {items, errors} = lines('## 翻译', '中文|英文|复盘点', '---|---|---',
+    '桥|A bridge is here.|BRIDGE', '门|A door is here.|',
+    '## 写作', '复盘点|中文|英文', '---|---|---',
+    'to take|通勤|Many choose to take the subway to work.');
+  assert.deepEqual(errors, []);
+  assert.equal(items[0].data.focus, 'bridge');
+  assert.ok(!('focus' in items[1].data));
+  assert.equal(items[2].data.focus, 'to take');
+  assert.equal(focusIndex(items[2].data.en, 'TO TAKE'), 12);
+  assert.equal(focusIndex('Into the city.', 'into'), 0);
+  assert.equal(focusIndex('“It’s ready.”', 'it’s'), 1);
+  assert.equal(focusIndex('Not into Into.', 'into'), -1);
+  assert.equal(focusIndex('had had had', 'had had'), -1);
+  assert.equal(focusIndex('He cannot go.', ''), -1);
+  assert.equal(focusIndex('high-speed', 'high'), -1);
+  assert.equal(focusIndex("don't", 'don'), -1);
+  assert.equal(focusIndex('today, to work', 'to'), 7);
+  assert.equal(focusIndex('go', undefined), -1);
+});
+
+test('不确定的复盘点只报对应行，不静默改挖其他词或回显敏感字段', () => {
+  const {items, errors} = lines('## 翻译', '中文|英文|复盘点', '---|---|---',
+    '重复|To be or not to be.|to',
+    '片段|They worked together.|work',
+    '省略|Turn it into a park.|turn … into',
+    '链接|Time flies.|https://example.invalid',
+    '完整|Turn it into a park.|into');
+  assert.deepEqual(errors.map(e => e.line), [4, 5, 6, 7]);
+  assert.ok(errors.every(e => e.message.includes('复盘点')));
+  assert.ok(!JSON.stringify(errors).includes('example.invalid'));
+  assert.equal(items.length, 1);
+  assert.equal(items[0].data.focus, 'into');
 });
 
 test('部分行出错时只保留合法行，报告实际行号', () => {
