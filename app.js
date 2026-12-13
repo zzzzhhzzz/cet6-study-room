@@ -169,7 +169,7 @@ function shortcutHints(){
     `<span><kbd>${key}</kbd>${label}</span>`).join('')+'</div>';
 }
 function footer(){
-  $('footer').innerHTML=sections.map(k=>`<a href="#${k}" ${page===k?'aria-current="page"':''}>${labels[k]} ${icon('up')}${page===k?circle:''}</a>`).join('')+shortcutHints();
+  $('footer').innerHTML=sections.map(k=>`<button type="button" data-do="navigate:${k}" ${page===k?'aria-current="page"':''}>${labels[k]} ${icon('up')}${page===k?circle:''}</button>`).join('')+shortcutHints();
 }
 const num = v=>String(v).padStart(2,'0');
 function select(options){
@@ -466,6 +466,7 @@ function action(name){
       state=emptyState();
       try{localStorage.removeItem(storage)}catch{volatile=true}
       history.replaceState(null,'','#home');start('home');toast('学习记录已清除');break;
+    case 'navigate':location.hash=arg;break;
     case 'jump':jump(arg);break;
     case 'all':chooseFilter('');break;
     case 'tab':mode=Number(arg);chooseFilter(filter);break;

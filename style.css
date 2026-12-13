@@ -30,8 +30,8 @@ nav{gap:3.5rem}
 nav svg{width:1.05em;height:1.05em;stroke-width:2.4}
 main{flex:1;display:flex;flex-direction:column}
 footer{border-top:var(--rule);justify-content:space-around;min-height:6.8rem}
-footer a{font-size:2.52rem;position:relative;gap:.68rem}
-footer a>svg:first-child{width:.68em;height:.68em;stroke-width:2.6}
+footer button{font-size:2.52rem;position:relative;gap:.68rem}
+footer button>svg:first-child{width:.68em;height:.68em;stroke-width:2.6}
 .circle{position:absolute;width:11.7rem;height:5.2rem;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-4deg);stroke:var(--red);stroke-width:1.7;pointer-events:none}
 .bar{min-height:5.05rem;gap:2.1rem;border-bottom:1px solid #3e3731}
 .bar h1{font-size:3.15rem;white-space:nowrap;letter-spacing:.01em}
@@ -214,8 +214,8 @@ dialog p,.privacy button{font-size:1.45rem;line-height:1.5;margin:1rem 0}
   .intro .pill,.sentences .pill,.pill,.mini .pill{min-width:4rem;min-height:2.55rem;font-size:1.2rem;padding:.45rem 1rem;border-width:1.35px}
   .intro .pill{font-size:1.4rem;padding:.5rem 1.9rem}
   footer{min-height:4.45rem;justify-content:space-between;gap:.2rem;border-width:1.4px}
-  footer a{font-size:1.25rem;gap:.15rem;padding:.45rem .25rem}
-  footer a>svg:first-child{width:.54em;height:.54em}
+  footer button{font-size:1.25rem;gap:.15rem;padding:.45rem .25rem}
+  footer button>svg:first-child{width:.54em;height:.54em}
   .circle{width:4.7rem;height:2.45rem}
   .flash .word{font-size:8.6rem;width:92%;margin:.15rem 0 1.08rem -.3rem}
   .flash .word .stroke{height:2.55rem;bottom:-1.58rem}
@@ -255,7 +255,7 @@ dialog p,.privacy button{font-size:1.45rem;line-height:1.5;margin:1rem 0}
   .brand img{display:none}
   nav{gap:.55rem}
   .bar{gap:.32rem}
-  footer a{font-size:1.15rem}
+  footer button{font-size:1.15rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
