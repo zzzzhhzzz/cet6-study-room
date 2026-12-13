@@ -76,14 +76,17 @@
 
 </details>
 
-## 用 Codex 调整自习室
+## 用 Codex 整理练习和调整设置
 
-用 Codex 打开项目根目录后，可以直接试试这两个技能。平时打开网页学习无需 Codex。
+用 Codex 打开项目根目录后，可以直接使用下面的技能。平时打开网页学习无需 Codex。
 
 | 技能 | 可以这样说 |
 | --- | --- |
+| [提炼对话](.agents/skills/cet6-capture/SKILL.md) | `$cet6-capture 把刚才这道翻译的原译、亮点、改进和补充搭配整理成可导入的 Markdown。` |
 | [调整设置](.agents/skills/cet6-customize/SKILL.md) | `$cet6-customize 把手机上的翻译原文放大一成，别动英文和导航。` |
 | [导入资料](.agents/skills/cet6-import/SKILL.md) | `$cet6-import 把这份笔记整理成可导入的 Markdown，检查重复和漏项。` |
+
+提炼对话时，每句最多收录 10 条短语。前 4 条放在翻译页的羽毛上，其余做成同题词卡。导入后，点「翻译 → 常见错误」可以对照原译和批改意见。
 
 <details>
 <summary><strong>开发与许可</strong></summary>
