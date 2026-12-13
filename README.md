@@ -1,17 +1,86 @@
-# 六级自习室 · CET-6 Study Room
+<p align="center">
+  <a href="https://github.com/zzzzhhzzz/cet6-study-room/archive/refs/heads/main.zip"><img src="docs/cover.png" width="100%" alt="六级自习室 · CET-6 — 把 Markdown 笔记变成离线练习"></a>
+</p>
 
-下载仓库的 ZIP，完整解压，用浏览器打开 `index.html` 就能离线学习。无需注册、安装依赖或启动服务器。
+<p align="center">
+  <strong><a href="https://github.com/zzzzhhzzz/cet6-study-room/archive/refs/heads/main.zip">下载离线版 ↓</a></strong>
+  　·　<a href="examples/import-template.md">六模块模板</a>
+  　·　<a href="IMPORT.md">导入指南</a>
+  　·　<a href="#快捷键">快捷键</a>
+</p>
 
-- **单词** · 2,782 个词条。选择「例句精读」可练习带音标和双语例句的 60 个词。点单词隐藏释义，点羽毛回看同组词。
-- **翻译与写作** · 8 个翻译主题、42 句翻译练习、4 篇三段式范文。点羽毛查看搭配，支持填词和整句自测。
-- **阅读、听力与模拟** · 共 27 道原创选择题，附中文解析。「真题」页可以从本机打开自己的试卷 PDF。听力和单词发音需要浏览器支持本机英语语音。
+<p align="center">解压整个文件夹，双击 <code>index.html</code> 即可开始。无需安装、注册或联网。</p>
 
-用方向键切换练习，按空格显示或隐藏答案，按 `/` 搜索。收藏和进度仅存于当前浏览器，可通过「最近学习 → 清除记录」删除。试译文字和选取的 PDF 不上传、不持久保存。网页没有统计脚本、远程字体或在线语音接口。
+## 刚背过的词，留在燕子的羽毛上
 
-## 维护
+每片羽毛写着一个词和它的中文释义。点一下就能回看。按 <kbd>M</kbd> 把没记住的词放进不熟词表，练写作时，燕子会把它们带到你的范文旁边。
 
-静态页面使用原生 HTML、CSS 和 JavaScript。练习内容在 `content/`，修改后可用 Node.js 运行 `node --test tests/content.test.cjs`。学习进度按条目位置记录，添加内容时请尽量在末尾追加。
+[![单词闪卡 · diesel 和前五个词的英汉对照](docs/words.png)](docs/words.png)
 
-## 许可
+<p align="center">
+  <a href="docs/translation.png"><img src="docs/translation.png" width="49%" alt="翻译练习 · 本句搭配与整句自测"></a>
+  <a href="docs/writing.png"><img src="docs/writing.png" width="49%" alt="作文练习 · 从开头立论到整篇范文"></a>
+</p>
+<p align="center"><em>翻译时看本句搭配，写作时回顾不熟的词。点击图片可放大。</em></p>
 
-项目代码和自编练习采用 [MIT 许可](LICENSE)。燕子拼贴插图由 AI 辅助生成。字体为网页子集，分别保留原许可 [霞鹜文楷](assets/wen-OFL.txt)、[龙藏体](assets/longcang-OFL.txt) 和 [Libre Bodoni](assets/librebodoni-OFL.txt)。
+## 拿自己的笔记练一轮
+
+在 **资料库 → 导入 Markdown → 直接粘贴** 里试试这三行。也可以拖入 `.md` 文件。
+
+```markdown
+- seedling：幼苗
+- pollinator：传粉者
+- runoff：地表径流
+```
+
+预览时可以逐条核对。确认后，点「我的导入」里的分组开始练习。[六模块示例](examples/import-template.md) 包含 14 条练习，从一组花园词汇到一段志愿活动听力。更多写法见 [Markdown 格式说明](IMPORT.md)。
+
+<details>
+<summary><strong>看看导入预览</strong></summary>
+
+![导入预览 · 六个分组，共 14 条](docs/import.png)
+
+</details>
+
+## 自带哪些练习
+
+| 模块 | 内容 | 练法 |
+| --- | --- | --- |
+| 单词 | 2,782 个词条，60 个配音标和双语例句 | 顺序背、乱序背，或单独练不熟词 |
+| 翻译 | 8 个主题、42 句、168 组搭配 | 遮住搭配填词，或写完整句再对照 |
+| 写作 | 4 篇三段式范文 | 分段背诵，切换到整篇检查衔接 |
+| 阅读、真题、听力 | 每个模块 9 道原创模拟题，附中文解析 | 选答案看解析，也可在真题页打开自己的 PDF |
+
+听力和单词朗读使用设备上的英语语音。若浏览器找不到可用语音，可先查看听力原文。
+
+## 快捷键
+
+每页右下角都有当前可用的按键提示。输入译文或搜索时，快捷键会暂停。
+
+| 按键 | 操作 |
+| --- | --- |
+| <kbd>←</kbd> <kbd>→</kbd> | 上一条、下一条 |
+| <kbd>空格</kbd> | 显示或隐藏释义、译文、范文英文，听力页播放或停止 |
+| <kbd>M</kbd> | 单词页标记「不熟」，翻译页收藏当前句 |
+| <kbd>K</kbd> | 单词页标记「会了」，写作分段练习标记「已背」 |
+| <kbd>A</kbd> – <kbd>D</kbd> | 阅读、模拟、听力选答案 |
+| <kbd>/</kbd> | 打开搜索 |
+| <kbd>Enter</kbd> | 在首页开始或继续学习 |
+
+<details>
+<summary><strong>本机数据与隐私</strong></summary>
+
+- 学习记录和导入条目都保存在当前浏览器。网页不上传文件，也没有统计脚本或在线字体请求。
+- 「最近学习 → 清除记录」清除进度和收藏。「资料库 → 我的导入」可单独移除一组内容或清除全部导入。原始 Markdown 文件不会更改。
+- 试译草稿和本机试卷不持久保存。换浏览器或清理站点数据前，请保留自己的 Markdown 文件。
+
+</details>
+
+<details>
+<summary><strong>开发与许可</strong></summary>
+
+页面使用原生 HTML、CSS 和 JavaScript。内置资料在 `content/`，解析器在 `markdown.js`，本机导入库在 `imports.js`。用 Node.js 执行 `node --test tests/*.cjs` 可检查内容、解析和存储逻辑。
+
+代码及自编练习使用 [MIT 许可](LICENSE)。燕子插图由 AI 辅助生成。网页字体子集保留 [霞鹜文楷](assets/wen-OFL.txt) 与 [Libre Bodoni](assets/librebodoni-OFL.txt) 的原始许可。
+
+</details>
