@@ -1,38 +1,40 @@
 ---
 name: cet6-customize
-description: 调整六级自习室（cet6-study-room）的显示与操作设置。用于换字体、调字号和间距、改配色和手机布局、移动燕子或羽毛文字、调整按键及右下角提示。适用于项目设置说明、效果预览和实际改动。
+description: 为六级自习室解释、预览或修改本地网页的字体、字号、配色、布局、燕子羽毛和快捷键。用于改变显示和操作方式。导入练习或整理内容用 cet6-import。
 ---
 
-# 六级自习室 · 调整设置
+# 调整六级自习室的界面和操作
 
-优先使用用户指定的项目副本。否则先看当前工作区，再按本技能真实目录向上三级找项目根目录。用 `index.html`、`style.css`、`app.js` 和 `content/words.js` 核对。全局安装可能是符号链接，先解析链接再向上找。不要在无关工作区直接创建同名文件。
+## 确认目标与交付方式
 
-这是离线静态网页。用户问“怎么改”时，给出文件、定位词和最小改法。用户要“帮我改”时，查看现有改动，按请求修改并验证。只要预览时，用临时副本。不要把指定页面的调整扩大到其他模块。
+- 用户问“怎么改”时，给文件、定位词和最小改法。只要效果图或预览时，用临时副本。要求实际修改时，检查目标副本已有改动，再编辑并验证。下载解压的文件夹无需 Git 或构建工具。
+- 优先使用指定目录，其次看当前工作区。核对同一目录下的 `index.html`、`style.css`、`app.js`、`content/words.js`。技能随项目分发时，从技能真实目录向上三级能找到项目。全局安装的技能可能指向另一份副本，不能据此推断用户打开了哪一份。
+- 只有说明文件、找不到项目或多份副本难以区分时，先提供可用的改法。需要实际编辑时，请对方指出正在使用的文件夹。不要新建一个同名网页代替原项目。
+- 区分页面、元素、设备和语言。用户只改手机翻译原文时，保留桌面、作文、英文和导航。修改本地界面不涉及浏览器数据、内置题库或公开发布。
 
-## 从效果定位代码
+## 定位影响范围
 
-先查当前文件中的同名规则和媒体查询。下表为项目现有结构。
+在目标版本中搜索下列定位词，再找同名覆盖和媒体查询。
 
-| 想调的部分 | 优先查看 |
+| 目标 | 文件与定位词 |
 | --- | --- |
-| 导航、按钮、页脚 | `style.css` 的 `Wen`、`body,button,select,input,textarea`、`.bar`、`.tabs`、`.actions`、`footer a`。字号有独立覆盖 |
-| 中文正文 | 闪卡释义 `.meaning`，例句译文 `.cn`，翻译和作文共用 `.source`，长句还会用 `.source.small`，提示与解析 `.note`、`.explain` |
-| 中英文混排 | `--hand` 供常规中文使用，`--italic` 控制英文斜体。整篇范文和阅读短文另查 `.article p,.passage`，音标看 `.pronounce` |
-| 纸色、蓝色、圈画 | `:root` 的 `--paper`、`--ink`、`--blue`、`--red`。纸张颗粒在 `body::after` |
-| 羽毛排版 | `app.js` 的 `positions` 每项依次是横向百分比、纵向百分比、角度和可用宽度百分比。`flight` 为首页和闪卡，`dive` 为翻译与选择题，`pencil` 为写作。字体看 `.feather em` 和 `.feather span` |
-| 练习与交互 | `toolbar()` 控制模式与筛选，`buildDeck()` 组题，`showRow()` 初始化答案显示状态，`step()` 翻页，`previousWords()` 取回顾词 |
-| 快捷键 | 一起检查 `keydown`、`action()`、`shortcutHints()` 和 README 的快捷键表。提示外观由 `.shortcuts`、`.shortcuts kbd` 控制，位置在“听力”上方 |
+| 导航、按钮、页脚 | `style.css` 的 `body,button,select,input,textarea`、`.bar`、`.tabs`、`.actions`、`footer a` |
+| 中文正文 | 闪卡释义 `.meaning`、例句译文 `.cn`、翻译与作文共用 `.source`、长句 `.source.small`、提示 `.note`、解析 `.explain` |
+| 英文、音标、混排 | `--italic`、`.word`、`.english`、`.article p,.passage`、`.pronounce` |
+| 纸张与配色 | `:root` 中的 `--paper`、`--ink`、`--blue`、`--red`，纸张颗粒来自 `body::after` |
+| 燕子与羽毛 | `app.js` 的 `positions` 每项为横向百分比、纵向百分比、角度、可用宽度百分比。`flight` 用于首页与闪卡，`dive` 用于翻译与选择题，`pencil` 用于写作。文字查 `.feather em` 和 `.feather span` |
+| 练习与翻页 | `toolbar()` 控制模式和筛选，`buildDeck()` 组题，`showRow()` 初始化显示，`step()` 翻页，`previousWords()` 取回顾词 |
+| 快捷键和提示 | 同时查看 `keydown`、`action()`、`shortcutHints()`、`.shortcuts` 与 `.shortcuts kbd`。改键后同步 README 的快捷键表 |
 
-## 换字体和调大小
+## 只在相关时处理字体
 
-- 当前界面用文楷 Medium，常规正文用 `TextKai`。宽度达到 981px 后，部分大字另选 `LightKai`。只改 `--hand` 会漏掉桌面大字，也会影响羽毛、标签和快捷键。仅替换正文时，给目标选择器设置 `font-family`，保留英文、音标和导航原来的字体。
-- 只放大手机闪卡的中文例句时，定位 `@media(max-width:760px)` 里的 `.cn`。避免用全局根字号做局部调整。
-- 只改翻译原文时，可新增 `.sentences .source` 和 `.sentences .source.small` 两条限定规则，手机样式也要按需覆盖。现有 `.source.small,.prompt` 同时影响作文和提示。当前 `translation()` 在 `zh.length > 26` 时加上 `small`。只改作文时用 `.writing .source` 限定。
-- 自带字体放在 `assets/`，用相对路径声明 `@font-face`，字重与样式要匹配。替换时保留适用的授权文本和中文回退字体。优先用能离线加载的字体。新增汉字可能不在现有字体子集中，导入的任意笔记还需要系统字体兜底。
-- 在项目根目录可运行 `python3 .agents/skills/cet6-customize/scripts/check_fonts.py` 检查内置汉字覆盖。加 `--font 新字体路径` 可检查候选中文字体。脚本使用 fontTools 和 Brotli，页面运行无需这两个包。缺字时检查浏览器实际回退，按需要补字或重建子集。
+- 界面用 `Wen`，常规中文正文由 `--hand` 优先选择 `TextKai`。桌面宽度达到 981px 时，部分大字另用 `LightKai`。改全局变量也会影响羽毛和标签。仅改正文时，优先限定页面、选择器和样式生效的宽度。
+- 例如，手机翻译原文在 `@media(max-width:760px)` 内分别定位 `.sentences .source` 与 `.sentences .source.small`。当前 `translation()` 在 `zh.length > 26` 时加上 `small`。直接改 `.source.small,.prompt` 还会改变作文和提示。只改作文时限定 `.writing .source`。
+- 换字体时保留授权说明，在 `assets/` 中放可离线使用的字体，以相对路径声明 `@font-face` 并核对字重。保留系统回退字体，内置字形无法覆盖所有导入笔记。
+- 检查内置汉字覆盖可运行 `python3 .agents/skills/cet6-customize/scripts/check_fonts.py`。外部副本用 `--project "目标目录"`，候选字体用 `--font "字体路径"`。脚本使用 fontTools 和 Brotli，日常练习和一般字号调整不依赖它们。缺少依赖时说明未做字形检查。
 
-## 确认改动
+## 验证与交付
 
-- 修改视觉时，从隔离副本或独立本机端口打开相关页面，例如 `index.html#words`、`#translation`、`#writing`，等字体和图片加载后对比桌面和手机。检查长词、长句、右下角提示和底部导航。羽毛和大单词由 `fit()` 自动缩小，避免只在浏览器里修改临时行内样式。
-- 修改按键时，实测对应按键和按钮结果一致，输入框、下拉框、弹窗和中文输入法组合期间不会误触。涉及练习逻辑时运行 `node --test tests/*.cjs`。不要靠清空用户的浏览器记录来重置测试。
-- 说明改了哪一层、如何查看。对外截图用干净的内置示例。仅在用户要求更新公开项目时同步发布，避免夹带本机路径、个人笔记或浏览器数据。
+- 用隔离的浏览器环境打开目标副本的 `index.html#words`、`#translation` 或 `#writing` 等相关页面。等待字体和图片加载。比较桌面与手机，覆盖长短文本、右下角提示、底部导航和共用样式的相邻页面。检查 `fit()` 自动缩小后的羽毛和大单词。
+- 改键时对比按钮与按键效果，检查输入框、下拉框、弹窗及中文输入法组合期间不会误触。若练习逻辑有改动且有 Node.js，执行 `node --test tests/*.cjs`。
+- 交付改动位置、打开方式、已验证和未验证的范围。预览或截图只用虚构示例和干净的浏览器环境，不清除用户记录。不要把临时预览当作已修改的原件。

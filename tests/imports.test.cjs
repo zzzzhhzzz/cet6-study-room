@@ -56,3 +56,30 @@ test('存储空间不足或另一个标签页已写入时不覆盖其他数据',
   assert.equal(first.rows.length,1);
   assert.equal(create(disk).rows[0].data.word,'insight');
 });
+
+test('按 README 顺序尝试批改样例、粘贴词表和完整模板，新增条目互不冲突', () => {
+  const disk = local();
+  const pasted = read('README.md').match(/```markdown\r?\n([\s\S]*?)\r?\n```/);
+  assert.ok(pasted, 'README 应提供可复制的词表');
+  for (const [text, count] of [
+    [read('examples/translation-review.md'), 2],
+    [pasted[1], 3],
+    [read('examples/import-template.md'), 14]
+  ]) {
+    const store = create(disk);
+    const preview = store.preview(text);
+    assert.equal(preview.errors.length, 0);
+    assert.equal(preview.skipped, 0);
+    assert.equal(preview.items.length, count);
+    store.add(preview.items);
+  }
+  const saved = create(disk);
+  assert.equal(saved.rows.length, 19);
+  const sentence = saved.rows.find(item => item.page === 'translation').data;
+  const card = saved.rows.find(item => item.page === 'words').data;
+  assert.match(sentence.en, /factories into public spaces/);
+  assert.match(sentence.note, /factories to public spaces/);
+  assert.equal(sentence.phrases.length, 4);
+  assert.ok(sentence.note.includes('【拓展词卡】' + card.group));
+  assert.equal(saved.preview(read('examples/translation-review.md')).skipped, 2);
+});

@@ -1,4 +1,4 @@
 interface:
-  display_name: "六级自习室 · 调整设置"
-  short_description: "调整六级自习室的中英文字体、页面布局、羽毛和快捷键，并检查手机效果"
-  default_prompt: "用 $cet6-customize 帮我把六级自习室的中文正文放大一点，保留导航和英文的原样。"
+  display_name: "六级自习室 · 调整界面与快捷键"
+  short_description: "在指定的本地副本调整字体、布局、羽毛或快捷键，检查手机与桌面效果"
+  default_prompt: "用 $cet6-customize 把这份六级自习室手机翻译页的中文原文放大一成，保留其他页面和桌面字号。"

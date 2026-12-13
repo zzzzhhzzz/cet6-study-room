@@ -1,4 +1,4 @@
 interface:
-  display_name: "六级自习室 · 从对话提炼练习"
-  short_description: "从英语学习对话中提炼原译、亮点、纠错与搭配，生成可导入的 Markdown"
-  default_prompt: "用 $cet6-capture 把刚才这次翻译和批改提炼成可导入的 Markdown，保留我的原译和有用反馈，每句最多 10 条短语。"
+  display_name: "六级自习室 · 从批改中提炼练习"
+  short_description: "从翻译或作文批改中保留原稿、亮点与纠错，生成可导入的复习文件"
+  default_prompt: "用 $cet6-capture 把下面的原题、作答和批改整理成六级自习室的复习文件，每句最多保留 10 条短语。"
