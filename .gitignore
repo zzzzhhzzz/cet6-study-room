@@ -1,0 +1,12 @@
+.DS_Store
+._*
+*.log
+*.local.*
+*.zip
+.env*
+node_modules/
+.cache/
+private/
+test-results/
+screenshots/
+*.pdf

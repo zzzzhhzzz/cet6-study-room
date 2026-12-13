@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdf4e9">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  <title>六级自习室 · CET-6</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="content/words.js"></script>
+  <script defer src="content/sentences.js"></script>
+  <script defer src="content/drills.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="book">
+    <header>
+      <a class="brand" aria-label="六级自习室首页" href="#home"><img src="assets/mark.svg" alt="">六级自习室</a>
+      <nav aria-label="学习工具">
+        <button data-do="library">资料库</button>
+        <button data-do="stars">我的收藏</button>
+        <button data-do="history">最近学习</button>
+        <button data-do="search" aria-label="搜索" title="搜索（/）"><svg viewBox="0 0 32 32"><circle cx="13.5" cy="13.5" r="11"/><path d="m22 22 8 8"/></svg></button>
+      </nav>
+    </header>
+    <main id="app"><noscript>请开启 JavaScript 后使用六级自习室。</noscript></main>
+    <footer aria-label="练习模块"></footer>
+  </div>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
