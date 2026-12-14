@@ -1,0 +1,557 @@
+{
+  "kind": "library",
+  "version": 2,
+  "libraryId": "sample-study-room",
+  "revision": 1,
+  "updatedAt": "2026-03-16T08:00:00.000Z",
+  "files": {
+    "knowledge/translation.md": "6fbe9084e456944f21343a3c696a430696d06faeb25b2c81d7ea3ddfbe7b950f",
+    "knowledge/words.md": "2d5995d085160587a9e19bb1c9d8384d98db97cc5735152ea90d5aff07fa7e7d",
+    "knowledge/writing.md": "5fec37512066f434dffd37818a2e1a158e960d45293a97ae89740e912131f462",
+    "knowledge/reading.md": "82f975414489cacc95a751e44bd5fab64efe9215bb85676a12156e0e92f5e859",
+    "knowledge/exam.md": "a494452a31953583d833eaa5c5ba7657cc6e6b5b4d522f48499c5087c3a840ef",
+    "knowledge/listening.md": "06f1c5653cee8374189e56f4ce341584dc28c792fbd3da1984062495d893fb23",
+    "records/events.json": "cb5ad7c25795114340acc6fcb7db2fbbde6c26ed1d09df49708a905a892dc177",
+    "records/marks.json": "1819a773818b18059453fd7691cd1d5819f6f5bb9a6ab0a501edc7367a5cc06f",
+    "plans/schedule.json": "54457439cd825e382880e32eab283bb6ca8644f759fb4804f5ed3b2c3eba4c62",
+    "plans/lists.json": "bdc87c64532e727142d232dc6f22bbd4ca8c7fbd1dd9f38691a6071f59748303"
+  },
+  "backup": {
+    "version": 2,
+    "kind": "backup",
+    "libraryId": "sample-study-room",
+    "updatedAt": "2026-03-16T08:00:00.000Z",
+    "events": [],
+    "plans": [
+      {
+        "kind": "review-plan",
+        "version": 2,
+        "id": "urban-evening",
+        "title": "城市更新 · 介词和数量表达",
+        "description": "先回忆改造的搭配，再区别两种数量表达。",
+        "items": [
+          {
+            "knowledgeId": "urban-reuse",
+            "pointId": "urban-reuse",
+            "mode": "cloze"
+          },
+          {
+            "knowledgeId": "urban-count",
+            "mode": "recall"
+          }
+        ]
+      },
+      {
+        "kind": "review-plan",
+        "version": 2,
+        "id": "mixed-demo",
+        "title": "从旧厂房到共享花园 · 六个模块",
+        "items": [
+          {
+            "knowledgeId": "urban-reuse",
+            "mode": "cloze"
+          },
+          {
+            "knowledgeId": "urban-count",
+            "mode": "recall"
+          },
+          {
+            "knowledgeId": "demo-writing-8",
+            "mode": "cloze"
+          },
+          {
+            "knowledgeId": "demo-reading-11",
+            "mode": "recall"
+          },
+          {
+            "knowledgeId": "demo-exam-12",
+            "mode": "recall"
+          },
+          {
+            "knowledgeId": "demo-listening-13",
+            "mode": "recall"
+          },
+          {
+            "knowledgeId": "urban-reuse",
+            "pointId": "pt-61ea51136a1eb39db39c889c",
+            "mode": "cloze"
+          }
+        ]
+      }
+    ],
+    "imports": [
+      {
+        "page": "words",
+        "data": {
+          "word": "a growing number of",
+          "zh": "越来越多的，后接可数名词复数",
+          "pos": "",
+          "phonetic": "",
+          "en": "",
+          "cn": "",
+          "group": "城市更新",
+          "topic": "城市更新",
+          "phrases": [
+            [
+              "a growing number of cities",
+              "越来越多的城市"
+            ]
+          ],
+          "note": "【易混】the number of 表示数量，后面的谓语通常用单数。",
+          "date": "2026-03-12",
+          "tags": "数量，城市"
+        },
+        "id": "urban-count",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "translation",
+        "data": {
+          "topic": "城市更新",
+          "zh": "近年来，越来越多的城市把旧厂房改造成图书馆。",
+          "en": "In recent years, a growing number of cities have turned old factories into libraries.",
+          "phrases": [
+            [
+              "turn A into B",
+              "把 A 改造成 B"
+            ],
+            [
+              "in recent years",
+              "近年来"
+            ],
+            [
+              "old factories",
+              "旧厂房"
+            ]
+          ],
+          "note": "【原译】In recent years, a growing number of cities turned old factories into libraries. 【亮点】into 用对了。【改进】强调近几年一直到现在的变化，用 have turned 更贴切。【AI 推测】可能只看到了过去的动作，尚未向本人确认。【拓展词卡】城市更新",
+          "focus": "into",
+          "focuses": [
+            "into",
+            "have turned"
+          ],
+          "date": "2026-03-15",
+          "tags": "介词，时态，城市"
+        },
+        "id": "urban-reuse",
+        "addedOn": "2026-03-16",
+        "revisions": [
+          {
+            "data": {
+              "topic": "城市更新",
+              "zh": "近年来，越来越多的城市把旧厂房改造成图书馆。",
+              "en": "In recent years, more and more cities have turned old factories into libraries.",
+              "phrases": [
+                [
+                  "turn A into B",
+                  "把 A 改造成 B"
+                ],
+                [
+                  "old factories",
+                  "旧厂房"
+                ]
+              ],
+              "note": "【原译】In recent years, more and more cities have turned old factories to libraries. 【亮点】have turned 呼应了近年来的变化。【改进】表达用途的转变用 turn A into B。【个人思考】我当时想到了 turn to，没区分这两个搭配。",
+              "focus": "into",
+              "date": "2026-03-12",
+              "tags": "介词，城市"
+            },
+            "addedOn": "2026-03-16"
+          }
+        ],
+        "points": [
+          {
+            "id": "urban-reuse",
+            "text": "into",
+            "en": "In recent years, a growing number of cities have turned old factories into libraries."
+          },
+          {
+            "id": "pt-61ea51136a1eb39db39c889c",
+            "text": "have turned",
+            "en": "In recent years, a growing number of cities have turned old factories into libraries."
+          }
+        ]
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "seedling",
+          "zh": "幼苗",
+          "pos": "n.",
+          "phonetic": "/ˈsiːdlɪŋ/",
+          "en": "Each seedling needs room to grow.",
+          "cn": "每株幼苗都需要生长空间。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-0",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "compost",
+          "zh": "堆肥",
+          "pos": "n.",
+          "phonetic": "/ˈkɒmpɒst/",
+          "en": "The gardeners turn fallen leaves into compost.",
+          "cn": "园丁们把落叶制成堆肥。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-1",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "pollinator",
+          "zh": "传粉者",
+          "pos": "n.",
+          "phonetic": "/ˈpɒlɪneɪtə/",
+          "en": "A butterfly can be an effective pollinator.",
+          "cn": "蝴蝶也能有效地为植物传粉。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-2",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "irrigation",
+          "zh": "灌溉",
+          "pos": "n.",
+          "phonetic": "/ˌɪrɪˈɡeɪʃən/",
+          "en": "The farm uses stored rainwater for irrigation.",
+          "cn": "农场用储存的雨水灌溉。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-3",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "permeable",
+          "zh": "可渗透的",
+          "pos": "adj.",
+          "phonetic": "/ˈpɜːmiəbl/",
+          "en": "Water passes through the permeable surface.",
+          "cn": "水从这层透水表面渗了下去。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-4",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "words",
+        "data": {
+          "word": "runoff",
+          "zh": "地表径流",
+          "pos": "n.",
+          "phonetic": "/ˈrʌnɒf/",
+          "en": "A shallow channel directs runoff into the pond.",
+          "cn": "一条浅沟将地表径流引入池塘。",
+          "group": "花园生态",
+          "topic": "花园生态"
+        },
+        "id": "demo-words-5",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "translation",
+        "data": {
+          "topic": "雨水利用",
+          "zh": "每逢大雨，屋顶花园就像一块海绵，吸收一部分雨水。",
+          "en": "During heavy rain, the rooftop garden acts like a sponge, soaking up some of the rainwater.",
+          "phrases": [
+            [
+              "heavy rain",
+              "大雨"
+            ],
+            [
+              "rooftop garden",
+              "屋顶花园"
+            ],
+            [
+              "acts like a sponge",
+              "像海绵一样"
+            ],
+            [
+              "soaking up",
+              "吸收"
+            ]
+          ],
+          "note": "用现在分词短语补充说明花园如何发挥作用。",
+          "focus": "soaking up"
+        },
+        "id": "demo-translation-6",
+        "addedOn": "2026-03-16",
+        "points": [
+          {
+            "id": "demo-translation-6",
+            "text": "soaking up",
+            "en": "During heavy rain, the rooftop garden acts like a sponge, soaking up some of the rainwater."
+          }
+        ]
+      },
+      {
+        "page": "translation",
+        "data": {
+          "topic": "雨水利用",
+          "zh": "储水罐越大，旱季可用于灌溉的水就越多。",
+          "en": "The larger the tank, the more water is available for irrigation during the dry season.",
+          "phrases": [
+            [
+              "the larger",
+              "越大"
+            ],
+            [
+              "the more water",
+              "越多的水"
+            ],
+            [
+              "available for irrigation",
+              "可用于灌溉的"
+            ],
+            [
+              "dry season",
+              "旱季"
+            ]
+          ],
+          "note": "两个比较级前都要加 the。",
+          "focus": "the more water"
+        },
+        "id": "demo-translation-7",
+        "addedOn": "2026-03-16",
+        "points": [
+          {
+            "id": "demo-translation-7",
+            "text": "the more water",
+            "en": "The larger the tank, the more water is available for irrigation during the dry season."
+          }
+        ]
+      },
+      {
+        "page": "writing",
+        "data": {
+          "topic": "共享花园",
+          "zh": "在邻里之间很少有机会见面的城市里，共享花园能给人们一个经常碰面的理由。",
+          "en": "In cities where neighbors rarely meet, a shared garden can give them a reason to gather regularly.",
+          "phrases": [
+            [
+              "shared garden",
+              "共享花园"
+            ],
+            [
+              "gather regularly",
+              "定期聚在一起"
+            ]
+          ],
+          "note": "从具体的城市生活现象引出观点。",
+          "focus": "a reason to gather",
+          "paragraph": 1
+        },
+        "id": "demo-writing-8",
+        "addedOn": "2026-03-16",
+        "points": [
+          {
+            "id": "demo-writing-8",
+            "text": "a reason to gather",
+            "en": "In cities where neighbors rarely meet, a shared garden can give them a reason to gather regularly."
+          }
+        ]
+      },
+      {
+        "page": "writing",
+        "data": {
+          "topic": "共享花园",
+          "zh": "例如，两位居民起初可能只是轮流浇菜，后来却开始交换食谱。",
+          "en": "For example, two residents may start by taking turns to water the vegetables and end up exchanging recipes.",
+          "phrases": [
+            [
+              "taking turns",
+              "轮流"
+            ],
+            [
+              "water the vegetables",
+              "给蔬菜浇水"
+            ],
+            [
+              "exchanging recipes",
+              "交换食谱"
+            ]
+          ],
+          "note": "用前后变化展示邻里关系如何发展。",
+          "focus": "end up exchanging",
+          "paragraph": 2
+        },
+        "id": "demo-writing-9",
+        "addedOn": "2026-03-16",
+        "points": [
+          {
+            "id": "demo-writing-9",
+            "text": "end up exchanging",
+            "en": "For example, two residents may start by taking turns to water the vegetables and end up exchanging recipes."
+          }
+        ]
+      },
+      {
+        "page": "writing",
+        "data": {
+          "topic": "共享花园",
+          "zh": "因此，衡量一座花园是否成功时，城市规划者既要看它带来了多少收成，也要看它促成了多少邻里交往。",
+          "en": "City planners should therefore judge a garden by both the food it produces and the connections it fosters.",
+          "phrases": [
+            [
+              "city planners",
+              "城市规划者"
+            ],
+            [
+              "the food it produces",
+              "它产出的食物"
+            ],
+            [
+              "the connections it fosters",
+              "它促成的联系"
+            ]
+          ],
+          "note": "用 both 和 and 并列两个评价标准。",
+          "focus": "both",
+          "paragraph": 3
+        },
+        "id": "demo-writing-10",
+        "addedOn": "2026-03-16",
+        "points": [
+          {
+            "id": "demo-writing-10",
+            "text": "both",
+            "en": "City planners should therefore judge a garden by both the food it produces and the connections it fosters."
+          }
+        ]
+      },
+      {
+        "page": "reading",
+        "data": {
+          "topic": "花期观察",
+          "en": "Two gardens had the same number of flowers over the summer. In one, nearly all the flowers bloomed in June. In the other, different species bloomed in succession until September. Bees kept returning to the second garden long after the first had lost its appeal.",
+          "question": "Why did the second garden attract bees for longer?",
+          "choices": [
+            "It had more flowers in total.",
+            "It offered a steady supply of flowers.",
+            "It had fewer plant species.",
+            "It was closer to the beehives."
+          ],
+          "answer": 1,
+          "note": "两座花园的总花量相同，第二座花园的花依次开放，蜜蜂能持续找到花。",
+          "phrases": [
+            [
+              "in succession",
+              "接连地"
+            ],
+            [
+              "kept returning",
+              "不断回来"
+            ],
+            [
+              "lost its appeal",
+              "失去吸引力"
+            ]
+          ]
+        },
+        "id": "demo-reading-11",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "exam",
+        "data": {
+          "topic": "原创模拟",
+          "en": "A neighborhood garden doubled the number of tools available for loan. Waiting times barely changed. A closer look showed that almost everyone wanted a shovel on Saturday morning, whereas most of the new tools were rakes. The committee decided to record requests that went unfilled.",
+          "question": "What did the committee initially overlook?",
+          "choices": [
+            "The cost of repairing broken tools.",
+            "The difficulty of recruiting volunteers.",
+            "The size of the storage shed.",
+            "The types of tools in demand."
+          ],
+          "answer": 3,
+          "note": "新增的多是耙子，大家想借的却是铲子。委员会起初只关注数量，忽略了需求集中在哪类工具上。",
+          "phrases": [
+            [
+              "available for loan",
+              "可供借用的"
+            ],
+            [
+              "waiting times",
+              "等候时间"
+            ],
+            [
+              "went unfilled",
+              "未得到满足"
+            ]
+          ]
+        },
+        "id": "demo-exam-12",
+        "addedOn": "2026-03-16"
+      },
+      {
+        "page": "listening",
+        "data": {
+          "topic": "志愿活动",
+          "en": "Thanks for coming to the garden today. We planned to plant tomatoes first, but the soil is still too wet. While we wait for it to dry, please head to the shed and label the seed trays. The gloves are on the shelf by the door.",
+          "question": "What are the volunteers asked to do first?",
+          "choices": [
+            "Label the seed trays.",
+            "Plant the tomatoes.",
+            "Water the soil.",
+            "Clean the gloves."
+          ],
+          "answer": 0,
+          "note": "原计划先种番茄，但土太湿。现在要先去工具棚给育苗盘贴标签。",
+          "phrases": [
+            [
+              "plant tomatoes",
+              "种番茄"
+            ],
+            [
+              "head to the shed",
+              "前往工具棚"
+            ],
+            [
+              "seed trays",
+              "育苗盘"
+            ]
+          ]
+        },
+        "id": "demo-listening-13",
+        "addedOn": "2026-03-16"
+      }
+    ],
+    "state": {
+      "pos": {},
+      "stars": [],
+      "history": [],
+      "hard": [],
+      "known": [],
+      "learnt": []
+    },
+    "review": {
+      "cards": {},
+      "preferences": {
+        "showMeaning": false,
+        "focus": false,
+        "pace": "normal",
+        "wordFilter": "",
+        "shuffled": false,
+        "translationMode": 1,
+        "paused": false
+      }
+    },
+    "catalog": []
+  },
+  "hash": "4072fc07be406bbd9a6f75bdd496af78009e3bae90b5499d594631c3b4456f5f"
+}

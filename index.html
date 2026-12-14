@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="review.css">
   <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="library.css">
   <script defer src="content/words.js"></script>
   <script defer src="content/sentences.js"></script>
   <script defer src="content/drills.js"></script>
@@ -18,12 +19,16 @@
   <script defer src="imports.js"></script>
   <script defer src="schedule.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="vault.js"></script>
+  <script defer src="folder.js"></script>
+  <script defer src="workspace.js"></script>
   <script defer src="review.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <div class="book">
     <div role="alert" id="save-warning" hidden></div>
+    <div role="alert" id="library-alert" hidden></div>
     <header>
       <button type="button" class="brand" aria-label="六级自习室首页" data-do="navigate:home"><img src="assets/mark.svg" alt="">六级自习室</button>
       <nav aria-label="学习工具">

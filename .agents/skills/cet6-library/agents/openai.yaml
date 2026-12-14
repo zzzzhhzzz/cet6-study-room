@@ -1,0 +1,4 @@
+interface:
+  display_name: "六级自习室 · 个人知识库"
+  short_description: "在用户指定的本地知识库里查询批改历史、整理关联并准备备份与分享"
+  default_prompt: "用 $cet6-library 在我指定的知识库中查找相关练习和历次批改。"

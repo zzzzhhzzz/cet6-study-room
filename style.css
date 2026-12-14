@@ -73,7 +73,8 @@ b,strong{font-weight:inherit}
 .dive .feather em{font-size:5.34cqw}
 .dive .feather span{font-size:4.57cqw}
 .pencil .feather em{font-size:4.6cqw}
-.pencil .feather span{display:none}
+.pencil .feather:not(.hidden-pair) span,.pencil .hidden-pair em{display:none}
+.pencil .hidden-pair span{font-size:3.9cqw}
 .annotation{position:absolute;font:400 2.6rem/1 var(--hand);rotate:-10deg;white-space:nowrap;left:-1%;top:1%}
 .annotation svg{position:absolute;width:5.6rem;height:3.3rem;stroke:var(--red);stroke-width:3;top:100%;left:38%;rotate:14deg}
 .dive .annotation{left:15%;top:2%}
@@ -91,7 +92,7 @@ b,strong{font-weight:inherit}
 .subtitle span{font-size:1.76rem;margin-left:.75rem}
 .intro .pill,.sentences .pill{min-height:4.24rem;padding:.55rem 2.3rem;font-size:2.28rem;pointer-events:auto}
 .flash .copy{width:46%;gap:.82rem;padding-top:.8rem;padding-bottom:1.48rem;pointer-events:none}
-.flash button{pointer-events:auto}
+.flash button,.flash .definition{pointer-events:auto}
 .flash .word{position:relative;color:var(--ink);width:88%;margin:.98rem 0 2.2rem -.32rem;font-size:15rem;line-height:1.03;display:block;font-weight:500;letter-spacing:-.024em;transform:skew(-4deg)}
 .word span{display:block;text-align:left;letter-spacing:0;word-spacing:.025em}
 .flash .word .stroke{height:4.8rem;bottom:-1.93rem}
@@ -145,14 +146,28 @@ textarea{min-height:7rem;resize:vertical}
 .drill .copy h2{font:italic 620 2.08rem/1.2 var(--italic)}
 .mini{gap:2rem}
 .mini button,.drill .actions button{font-size:1.85rem}
-.options{width:100%;display:grid;gap:.32rem}
-.options button{font:400 1.55rem/1.25 Georgia,serif;text-align:left;white-space:normal;padding:.36em 0}
-.options b{border:1.25px solid currentColor;border-radius:50%;width:1.62em;height:1.62em;flex:none;display:grid;place-items:center}
-.correct,.on{color:var(--blue)}
-.wrong{color:#bb260a}
-.options .correct b,.options .wrong b{color:#fff;background:var(--blue);border-color:var(--blue)}
-.options .wrong b{background:#bb260a;border-color:#bb260a}
-.explain{font:400 1.59rem/1.5 var(--hand)}
+.on{color:var(--blue)}
+.scene .compare-actions{gap:1.5rem;max-width:100%}
+.scene .compare-actions button{font-size:1.88rem}
+.scene .compare-actions .pill{min-width:0;min-height:3.65rem;padding:.43rem 1.42rem}
+.copy,.copy>*{overflow-wrap:anywhere;max-width:100%}
+.copy details,.learn-mark,.point-picker,.lesson-tags{font:400 1.56rem/1.43 var(--hand)}
+.copy summary,.learn-mark,.point-picker button{color:var(--blue);cursor:pointer}
+.copy summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.copy summary{padding:.32rem 0}
+.point-picker{display:flex;gap:1.2rem;align-items:center}
+.point-picker button{font:inherit}
+.lesson-tags,.point-picker span{color:#685749}
+.lesson-note{border-left:.16rem solid #c9b49d;padding-left:1rem}
+.lesson-note,.definition .lesson-tags,.definition .phrase-list{margin-top:.45rem}
+.lesson-note p{white-space:pre-wrap}
+.lesson-note p+p,.phrase-list p+p{margin-top:.28rem}
+.phrase-list button{white-space:normal;display:block;text-align:left;margin:.15rem 0;font:inherit}
+.phrase-list i{font-size:1.13em;color:var(--blue)}
+.old-options ol{padding-left:1.65em;margin:.28rem 0}
+.old-options li,.reference span{font:400 1.65rem/1.35 Georgia,serif}
+.old-options li+li{margin-top:.35rem}
+.reference{font:400 1.75rem/1.35 var(--hand)}
 dialog{background:var(--paper);color:inherit;border:var(--rule);padding:0 2rem 2rem;width:min(52rem,94vw);max-height:80svh;overflow-y:auto;overscroll-behavior:contain;box-shadow:.45rem .55rem 0 var(--ink)}
 dialog::backdrop{background:rgba(27,22,14,.32);backdrop-filter:blur(4px)}
 .panel-head{position:sticky;top:0;background:var(--paper);padding:1.6rem 0 1rem;justify-content:space-between;z-index:1}
@@ -238,7 +253,16 @@ dialog p,.privacy button{font-size:1.45rem;line-height:1.5;margin:1rem 0}
   .english{font-size:1.88rem}
   .english.short{font-size:1.57rem}
   .red-arrow{font-size:2.18rem;padding-left:1.2rem}
-  .phrase,.article p,.passage,.explain,.note,.phrase i,.options button,dialog p,.privacy button{font-size:1.22rem}
+  .phrase,.article p,.passage,.note,.phrase i,dialog p,.privacy button,.reference{font-size:1.22rem}
+  .scene .compare-actions{gap:.32rem}
+  .scene .compare-actions button{font-size:1.12rem;min-height:2.75rem}
+  .scene .compare-actions .pill{padding:.4rem .67rem;min-height:2.75rem}
+  .compare-actions .turn-page{min-width:2.35rem;justify-content:center}
+  .compare-actions .turn-page svg{width:1.42rem;height:1.42rem}
+  .compare-actions:has([data-do="memory:yes"]) .turn-page span{display:none}
+  .lesson-note{padding-left:.72rem}
+  .copy details,.learn-mark,.point-picker,.lesson-tags,.reference span,.old-options li{font-size:1.12rem}
+  .copy summary{padding:.52rem 0}
   .phrase{margin:.22rem 0}
   .drill .copy h2{font-size:1.42rem}
   dialog{padding:0 1.25rem 1rem}
@@ -285,7 +309,7 @@ dialog p,.privacy button{font-size:1.45rem;line-height:1.5;margin:1rem 0}
 #preview-md ul,#preview-md ol{padding-left:1.65em}
 #preview-md .tally{display:grid;grid-template-columns:1fr 1fr;gap:.45rem 1rem;font-size:1.4rem;margin-bottom:1rem;overflow-wrap:anywhere}
 #import-message:empty{display:none}
-.copy p,.copy .options span,.copy h2,.entry span,.pronounce span{overflow-wrap:anywhere}
+.entry span,.pronounce span{overflow-wrap:anywhere}
 .pronounce{max-width:100%;flex-wrap:wrap}
 @media(max-width:760px){
  .library-import,.import-footer,.import-group{gap:.35rem}

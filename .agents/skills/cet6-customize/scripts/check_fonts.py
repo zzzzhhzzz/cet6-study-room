@@ -31,9 +31,11 @@ def main():
     except ImportError:
         cli.error("当前 Python 缺少 fontTools，读取 WOFF2 还需 Brotli。")
 
-    sources = ("index.html", "style.css", "app.js", "imports.js", "markdown.js",
-               "content/words.js", "content/sentences.js", "content/drills.js",
-               "examples/import-template.md")
+    sources = ["index.html", "style.css", "library.css", "review.css", "game.css",
+               "app.js", "review.js", "game.js", "vault.js", "workspace.js", "folder.js",
+               "imports.js", "markdown.js", "schedule.js", "content/words.js",
+               "content/sentences.js", "content/drills.js", "examples/import-template.md",
+               "examples/knowledge-v2.md", "examples/translation-review.md", "examples/agent-plan.json"]
     han = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
     chars = set()
     for name in sources:

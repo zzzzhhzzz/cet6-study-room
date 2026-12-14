@@ -14,9 +14,9 @@
 
   const choices = ['A', 'B', 'C', 'D'];
   const paragraphs = new Map([['开头', 1], ['主体', 2], ['结尾', 3], ['1', 1], ['2', 2], ['3', 3]]);
-  const words = {required: ['单词', '释义'], optional: ['词性', '音标', '英文例句', '中文例句', '分组']};
+  const words = {required: ['单词', '释义'], optional: ['词性', '音标', '英文例句', '中文例句', '分组', '搭配', '提示']};
   const sentences = {required: ['中文', '英文'], optional: ['主题', '搭配', '提示', '复盘点']};
-  const drills = {required: ['原文', '问题', ...choices, '答案'], optional: ['主题', '搭配', '解析']};
+  const drills = {required: ['原文', '问题', ...choices, '答案'], optional: ['主题', '搭配', '解析', '提示']};
   const schema = {
     words, translation: sentences, writing: {...sentences, optional: [...sentences.optional, '段落']},
     reading: drills, listening: drills, exam: drills
@@ -37,6 +37,22 @@
   // locations and contact details out of the saved plain-text fields.
   const unsafe = /[<>@\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]|&(?:lt|gt|#0*6[02]|#x0*3[ce]);|!\s*\[|\[\[|\]\s*[(\[]|\]\s*:|\/\/|\\\\|(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|obsidian)\s*:|www\.|\.(?:com|org|net|cn|edu|gov|io|info|dev)\b|[a-z]:[\\/]|\/(?:users|home|private|var|tmp)\/|\d{8,}/i;
   const risk = text => unsafe.test(text.normalize('NFKC'));
+
+  // Numbered rows can make explicit revisions. Reserve all built-in keys, the
+  // separate point namespace and Object keys that cannot safely key a record.
+  function validId(id) {
+    return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,96}$/.test(id) &&
+      !/^(?:pt-|(?:words|translation|writing|reading|exam|listening)-\d+$)/i.test(id) &&
+      !Object.hasOwn(Object.prototype, id) && id !== 'prototype';
+  }
+  function validDate(day) {
+    return typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) &&
+      Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+  }
+  function safeText(value) {
+    return typeof value === 'string' && value.length <= 32768 && !/[\n\r\u2028\u2029]/.test(value) && !risk(value);
+  }
+  window.studyFields = {validId, validDate, safeText, normalize};
 
   // A backslash can escape a pipe or another backslash. Outer bars are optional.
   function splitRow(line) {
@@ -60,7 +76,7 @@
     if (!page && !headers.includes('单词')) return null;
     page ||= 'words';
     const {required, optional} = schema[page];
-    const allowed = [...required, ...optional];
+    const allowed = [...required, ...optional, '编号', '日期', '标签'];
     const columns = new Map();
     for (let i = 0; i < headers.length; i++) {
       const name = headers[i];
@@ -93,12 +109,79 @@
   }
   window.studyFocusIndex = studyFocusIndex;
 
-  function makeItem(page, fields) {
+  // Share by constructing public cells, never by deleting known private fields
+  // from a record. This intentionally omits example sentences and revision history.
+  const headings = {words:'单词',translation:'翻译',writing:'写作',reading:'阅读',exam:'真题',listening:'听力'};
+  const titles = ['', '开头', '主体', '结尾'];
+  function serializeData(page, id, d, share) {
+    const cells = {};
+    if (!share) cells.编号 = id;
     if (page === 'words') {
-      const group = fields.分组 || defaultGroup;
-      return {word: fields.单词, zh: fields.释义, pos: fields.词性 || '', phonetic: fields.音标 || '',
-        en: fields.英文例句 || '', cn: fields.中文例句 || '', group, topic: group};
+      cells.单词 = d.word;
+      cells.释义 = d.zh;
+      if (!share) {
+        cells.词性 = d.pos;
+        cells.音标 = d.phonetic;
+        cells.英文例句 = d.en;
+        cells.中文例句 = d.cn;
+      }
+      cells.分组 = share ? '共享知识' : d.group;
+    } else {
+      cells.主题 = share ? '共享知识' : d.topic;
+      if (page === 'translation' || page === 'writing') {
+        if (page === 'writing') cells.段落 = titles[d.paragraph];
+        cells.中文 = d.zh;
+        cells.英文 = d.en;
+        cells.复盘点 = d.focuses ? d.focuses.join('；') : d.focus;
+      } else {
+        cells.原文 = d.en;
+        cells.问题 = d.question;
+        choices.forEach((name, i) => { cells[name] = d.choices[i]; });
+        cells.答案 = choices[d.answer];
+      }
     }
+    cells.搭配 = d.phrases?.map(([english, chinese]) => english + '=' + chinese).join('；');
+    if (!share) {
+      cells[d.question ? '解析' : '提示'] = d.note;
+      cells.日期 = d.date;
+      cells.标签 = d.tags;
+    }
+    return cells;
+  }
+  const lineOf = values => '| ' + values.map(value => String(value ?? '')
+    .replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]/g,' ')).join(' | ') + ' |';
+  window.studyMarkdown = function studyMarkdown(rows, {share=false, history=false}={}) {
+    const tables = new Map();
+    for (const row of rows) {
+      const {page} = row;
+      const id = row.id ?? (validId(row.key) ? row.key : undefined);
+      if (!Object.hasOwn(headings,page)) throw new Error('不支持的资料模块。');
+      if (!tables.has(page)) tables.set(page, []);
+      const table = tables.get(page);
+      if (history && !share) {
+        for (const revision of row.revisions || []) table.push(serializeData(page,id,revision.data,false));
+      }
+      const d = row.data || row;
+      const cells = serializeData(page, id, d, share);
+      // A share has no history. Include all retained targets that still fit
+      // the public sentence without disclosing any earlier private wording.
+      if (share && row.points?.length && (page === 'translation' || page === 'writing')) {
+        cells.复盘点 = row.points.filter(p => studyFocusIndex(d.en,p.text) >= 0)
+          .slice(0,10).map(p => p.text).join('；');
+      }
+      table.push(cells);
+    }
+    const sections = [];
+    for (const [page, table] of tables) {
+      const names = Object.keys(table[0]);
+      const lines = ['## ' + headings[page], '', lineOf(names), lineOf(names.map(()=>'---'))];
+      for (const cells of table) lines.push(lineOf(names.map(k => cells[k])));
+      sections.push(lines.join('\n'));
+    }
+    return sections.join('\n\n') + (sections.length ? '\n' : '');
+  };
+
+  function makeItem(page, fields) {
     const phrases = [];
     if (fields.搭配) {
       for (const pair of fields.搭配.split(/[；;]/)) {
@@ -109,13 +192,30 @@
         phrases.push(parts);
       }
     }
+    if (page === 'words') {
+      const group = fields.分组 || defaultGroup;
+      const data = {word: fields.单词, zh: fields.释义, pos: fields.词性 || '', phonetic: fields.音标 || '',
+        en: fields.英文例句 || '', cn: fields.中文例句 || '', group, topic: group};
+      if (phrases.length) data.phrases = phrases;
+      if (fields.提示) data.note = fields.提示;
+      return data;
+    }
     const topic = fields.主题 || defaultGroup;
     if (page === 'translation' || page === 'writing') {
       const data = {topic, zh: fields.中文, en: fields.英文, phrases, note: fields.提示 || ''};
       if (fields.复盘点) {
-        const index = studyFocusIndex(data.en, fields.复盘点);
-        if (index < 0) throw new Error('「复盘点」须是英文中只出现一次的完整词或连续短语。重复时请连同相邻词一起填写。');
-        data.focus = data.en.slice(index, index + fields.复盘点.length);
+        const points = [];
+        const supplied = new Set(fields.复盘点.split(/[；;]/).map(s => s.trim().toLowerCase()).filter(Boolean));
+        if (supplied.size > 10) throw new Error('每句最多 10 个复盘点。');
+        for (const point of supplied) {
+          const index = studyFocusIndex(data.en, point);
+          if (index < 0) throw new Error('每个「复盘点」须是英文中只出现一次的完整词或连续短语。重复时请连同相邻词一起填写。');
+          const exact = data.en.slice(index, index + point.length);
+          if (!points.includes(exact)) points.push(exact);
+        }
+        if (!points.length) throw new Error('请填写「复盘点」或留空。');
+        data.focus = points[0];
+        if (points.length > 1) data.focuses = points;
       }
       if (page === 'writing') {
         data.paragraph = paragraphs.get(fields.段落 || '开头');
@@ -127,7 +227,7 @@
     if (answer < 0) throw new Error('请用 A、B、C 或 D 填写答案。');
     const options = choices.map(key => fields[key]);
     if (new Set(options).size < 4) throw new Error('请为这道题填写四个不同的选项。');
-    return {topic, en: fields.原文, question: fields.问题, choices: options, answer, note: fields.解析 || '', phrases};
+    return {topic, en: fields.原文, question: fields.问题, choices: options, answer, note: [fields.解析, fields.提示].filter(Boolean).join(' '), phrases};
   }
 
   function parseRow(table, row) {
@@ -135,12 +235,23 @@
     if (row.length > width) throw new Error('这一行列数过多，正文中的竖线请写成 \\|。');
     const fields = Object.create(null);
     for (const [name, i] of columns) {
+      if (name === '编号') {
+        fields.编号 = (row[i] || '').trim();
+        if (fields.编号 && !validId(fields.编号)) throw new Error('「编号」需为 1～96 位字母、数字、横线或下划线，不能使用保留编号。');
+        continue;
+      }
       fields[name] = clean(row[i] || '');
-      if (risk(fields[name])) throw new Error('「' + name + '」请使用纯文本，去掉链接、图片、网页标签或个人信息。');
+      if (name === '日期' && fields.日期 && !validDate(fields.日期)) throw new Error('「日期」请填写有效日期（YYYY-MM-DD）。');
+      if (!safeText(fields[name])) throw new Error('「' + name + '」请使用纯文本，去掉链接、图片、网页标签或个人信息。');
     }
     const missing = required.filter(name => !fields[name]);
     if (missing.length) throw new Error('请填写「' + missing.join('、') + '」。');
-    return makeItem(page, fields);
+    const data = makeItem(page, fields);
+    if (fields.日期) data.date = fields.日期;
+    if (fields.标签) data.tags = fields.标签;
+    const item = {page, data};
+    if (fields.编号) item.id = fields.编号;
+    return item;
   }
 
   // Do not consume arbitrary bullets as vocabulary. Only accept a Latin word or
@@ -152,7 +263,7 @@
     if (cut < 1) return null;
     const word = clean(body.slice(0, cut)), zh = clean(body.slice(cut + 1));
     if (!/^[A-Za-z][A-Za-z '’….\-]*$/.test(word)) return null;
-    if (risk(word) || risk(zh)) throw new Error('请去掉快捷单词里的链接、图片、网页标签或个人信息。');
+    if (!safeText(word) || !safeText(zh)) throw new Error('请去掉快捷单词里的链接、图片、网页标签或个人信息。');
     if (!zh) throw new Error('请在单词后填写中文释义。');
     if (zh.includes('|')) throw new Error('快捷单词只需两列，请删除多余的竖线或使用单词表。');
     if (!/[\u3400-\u9fff]/.test(zh)) return null;
@@ -167,18 +278,25 @@
       return result;
     }
     let lineNumber = 0, allowBullets = true, limited = false;
-    const seen = new Set();
-    const add = (page, data) => {
-      const key = page === 'words' ? [page, data.word] : [page, data.en, data.question || data.zh];
-      const id = JSON.stringify(key.map(normalize));
-      if (seen.has(id)) result.skipped++;
-      else if (result.items.length === 10000) {
+    const byId = new Map(), versions = new Set();
+    // This pass removes identical lines only. The import preview groups new
+    // revisions with the right record against the actual, current library.
+    const add = item => {
+      const {id, page, data} = item;
+      if (id && byId.has(id) && byId.get(id) !== page) throw new Error('同一个「编号」不能跨模块使用。');
+      if (id) byId.set(id, page);
+      const signature = JSON.stringify([page, id, ...Object.entries(data).map(([k, v]) =>
+        [k, typeof v === 'string' ? normalize(v) : v])]);
+      if (versions.has(signature)) { result.skipped++; return; }
+      if (result.items.length === 10000) {
         fail(lineNumber, '单次最多导入 10,000 条，请将其余内容分批导入。');
         limited = true;
-      } else {
-        seen.add(id);
-        result.items.push({page, data});
+        return;
       }
+      versions.add(signature);
+      // Keep line numbers for merge diagnostics without altering serialized data.
+      Object.defineProperty(item, 'line', {value:lineNumber});
+      result.items.push(item);
     };
 
     let page = '', table = null, pending = null;
@@ -256,7 +374,7 @@
       try {
         const quick = allowBullets && quickWord(line);
         if (quick) {
-          add('words', quick);
+          add({page:'words',data:quick});
           table = pending = null;
           continue;
         }
@@ -266,7 +384,7 @@
           faultLine = pending.line;
           table = makeTable(page, pending.fields, row);
           pending = null;
-        } else if (table) add(table.page, parseRow(table, row));
+        } else if (table) add(parseRow(table, row));
         else pending = {fields: row.map(clean), line: lineNumber};
       } catch (error) {
         fail(faultLine, error.message);

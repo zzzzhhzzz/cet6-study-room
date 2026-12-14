@@ -1,0 +1,17 @@
+{
+  "kind": "schedule",
+  "version": 2,
+  "libraryId": "sample-study-room",
+  "review": {
+    "cards": {},
+    "preferences": {
+      "showMeaning": false,
+      "focus": false,
+      "pace": "normal",
+      "wordFilter": "",
+      "shuffled": false,
+      "translationMode": 1,
+      "paused": false
+    }
+  }
+}

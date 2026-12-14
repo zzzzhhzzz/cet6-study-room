@@ -43,7 +43,7 @@
     return {row,prompt,quote,original,answer,note,space,tiles:build ? scramble(tokens,space) : []};
   }
 
-  window.startFeatherGame = function startFeatherGame({root,rows,onExit,onGrade}) {
+  window.startFeatherGame = function startFeatherGame({root,rows,onExit,onGrade,onStart}) {
     const seen=new Set(), source=rows.filter(row=>{
       const id=row.key||row;
       if(seen.has(id))return false;
@@ -93,6 +93,7 @@
       }
       if(turn>=queue.length){finish();return}
       current=card(queue[turn]);
+      onStart?.();
       selected=[];prefix='';
       const {row,tiles,prompt,quote,original}=current;
       const topic=row.topic||row.group||'我的笔记';
@@ -134,7 +135,8 @@
       const self=ok===undefined;
       if(!self){
         if(ok)picked.add(row);
-        if(!recorded.has(row)){recorded.add(row);onGrade(row,ok)}
+        const replay=recorded.has(row);
+        recorded.add(row);onGrade(row,ok,replay);
       }
       const label=self?'对照原来的记录':ok?'拾到一片羽毛！':back?'留到下次再回忆':'回程再试一次';
       const ops=self ? control('yes','想起来了',true)+control('no','还没记住') :

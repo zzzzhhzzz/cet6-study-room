@@ -1,0 +1,13 @@
+{
+  "kind": "review-plan",
+  "version": 2,
+  "id": "one-point",
+  "title": "旧厂房改造",
+  "items": [
+    {
+      "knowledgeId": "urban-reuse",
+      "pointId": "urban-reuse",
+      "mode": "cloze"
+    }
+  ]
+}

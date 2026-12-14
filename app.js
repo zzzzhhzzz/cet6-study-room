@@ -15,10 +15,10 @@ const html = str => String(str??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&l
 const button = (action, label, cls='', title='') =>
   `<button data-do="${html(action)}" class="${cls}"${title?` aria-label="${html(title)}" title="${html(title)}"`:''}>${label}</button>`;
 const lists = {writing:WRITING, reading:DRILLS.reading, translation:TRANSLATIONS, words:WORDS, exam:DRILLS.exam, listening:DRILLS.listening};
-const titles = {writing:'作文练习', reading:'仔细阅读', translation:'翻译练习', words:'单词闪卡', exam:'真题与模拟', listening:'听力练习'};
+const titles = {writing:'写作回看', reading:'阅读回看', translation:'翻译复盘', words:'单词闪卡', exam:'真题回看', listening:'听力回看'};
 const labels = {writing:'写作', reading:'阅读', translation:'翻译', words:'单词', exam:'真题', listening:'听力'};
 const sections = Object.keys(lists);
-const byKey = new Map();
+const byKey = new Map(), byPoint = new Map(), builtins = new Map();
 function indexLesson(page,row,key) {
   row.key = key;
   row.page = page;
@@ -26,7 +26,11 @@ function indexLesson(page,row,key) {
   row.title = row.word || row.zh || row.question;
   byKey.set(key,row);
 }
-for(const [page,items] of Object.entries(lists)) items.forEach((row,i)=>indexLesson(page,row,`${page}-${i}`));
+for(const [page,items] of Object.entries(lists)) for(const item of items){
+  indexLesson(page,item,item.id);
+  builtins.set(item.id,page);
+  byPoint.set(item.id,item);
+}
 
 const imported = window.createStudyImports({
   getItem:key=>localStorage.getItem(key),
@@ -34,10 +38,17 @@ const imported = window.createStudyImports({
   removeItem:key=>localStorage.removeItem(key)
 });
 function indexImports(items) {
-  for (const {page,data,id,addedOn} of items) {
-    const lesson = {...data, topic:'导入 · '+(data.group||data.topic), imported:true, addedOn};
+  for (const {page,data,id,addedOn,revisions,points} of items) {
+    const existing=byKey.get(id);
+    const lesson=existing||{};
+    if(existing){
+      for(const point of window.studyVault.targets(existing))byPoint.delete(point.key);
+      for(const field of Object.keys(lesson))delete lesson[field];
+    }
+    Object.assign(lesson,data,{topic:'导入 · '+(data.group||data.topic), imported:true, addedOn,revisions,points});
     indexLesson(page,lesson,id);
-    lists[page].push(lesson);
+    if(!existing)lists[page].push(lesson);
+    for(const point of window.studyVault.targets(lesson))byPoint.set(point.key,point);
   }
 }
 indexImports(imported.rows);
@@ -55,7 +66,8 @@ try {
   }
 }catch {volatile=true}
 function save(){
-  try{localStorage.setItem(storage,JSON.stringify(state))}catch{volatile=true}
+  if(!notebook.canSave)return;
+  try{localStorage.setItem(storage,JSON.stringify(state));notebook.changed()}catch{volatile=true}
 }
 let toastTimer;
 function toast(msg){
@@ -65,10 +77,10 @@ function toast(msg){
   toastTimer=setTimeout(()=>el.classList.remove('visible'),2200);
 }
 const primary = 'pill blue';
-let page, deck=[], row, filter='', mode=0, reveal=true, answer=-1, draft='', openWords=new Set();
+let page, deck=[], row, filter='', mode=0, reveal=false, transcript=false, pointIndex=0;
+const openWords=new Set();
 let shuffled=false, popup='', resultRows=[], limit=40, speech;
 const pageKey = ()=>[...sections,'review','recall','game'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
-const drafts=new Map();
 const topicList = pp=>[...new Set(lists[pp].map(x=>x.topic))];
 function buildDeck(){
   let items=lists[page];
@@ -116,9 +128,12 @@ function jump(key){
 function showRow(next){
   stopSpeech();
   row=next;
-  if(page==='translation'&&mode===3&&!row?.note)mode=0;
-  answer=-1; draft=drafts.get(row?.key)||'';openWords.clear();
-  reveal=page==='words'?studio.preferences.showMeaning:page==='translation'?(mode===0||mode===3):page!=='listening';
+  if(row)studio.arrive(row);
+  if(page==='translation'&&mode===3&&!row?.note&&!row?.revisions?.length)mode=1;
+  pointIndex=row?.points?.findIndex(p=>p.text===row.focus&&p.en===row.en)??0;
+  transcript=false;
+  openWords.clear();
+  reveal=page==='words'?studio.preferences.showMeaning:page==='translation'&&(mode===0||mode===3);
   if(page==='words')studio.remember({wordFilter:filter,shuffled});
   if(page==='translation')studio.remember({translationMode:mode});
   if(row){
@@ -156,12 +171,13 @@ function markWord(hard){
     deck.splice(pos,1);
     showRow(deck[pos]||deck[0]);
   }else step(1);
-  toast(hard?'已加入不熟词表 · 明天复习':'已标记为会了');
+  toast(hard?'已加入不熟词表':'已标记为会了');
 }
 function star(){
   const on=state.stars.includes(row.key);
   state.stars=on?state.stars.filter(k=>k!==row.key):[row.key,...state.stars];
-  save();render();toast(on?'已取消收藏':'已加入我的收藏');
+  studio.mark(row,'star',!on);
+  save();refreshModule();toast(on?'已取消收藏':'已加入我的收藏');
 }
 const circle = `<svg viewBox="0 0 196 86" class="circle" aria-hidden="true"><path d="M144 11C94 -8 11 12 6 43S50 86 110 77S191 54 189 32Q186 1 107 17M169 13C116 -2 6 14 3 51S100 94 164 62Q225 24 130 7"/></svg>`;
 const line = `<svg viewBox="0 0 580 78" preserveAspectRatio="none" class="stroke" aria-hidden="true"><path d="M5 68C98 27 412 -3 390 33S325 84 332 65C346 27 468 63 575 9"/></svg>`;
@@ -170,8 +186,8 @@ function shortcutHints(){
     words:[['空格','释义'],['M','不熟'],['K','会了']],
     translation:[['空格','译文'],['M','收藏复习']],
     writing:[['空格','英文'],...(mode===3?[]:[['K','已背']])],
-    reading:[['A–D','答题']],exam:[['A–D','答题']],
-    listening:[['空格','播放 / 停止'],['A–D','答题']]
+    reading:[['空格','对照']],exam:[['空格','对照']],
+    listening:[['空格','播放 / 停止'],['R','对照']]
   };
   const unit=page==='words'?'换词':page==='writing'&&mode===3?'换篇':
     (page==='translation'||page==='writing')?'换句':'换题';
@@ -192,17 +208,17 @@ function toolbar(){
   const topics=topicList(page).map(v=>[v,v]);
   const fullArticle=page==='writing'&&mode===3;
   const idx=fullArticle?topicList(page).indexOf(filter)+1:deck.indexOf(row)+1;
-  const tabs=page==='writing'?['开头立论','主体论证','结尾收束','整篇范文']:page==='translation'?['中英对照','词汇自测','整句自测','常见错误']:[];
+  const tabs=page==='writing'?['开头立论','主体论证','结尾收束','整篇回看']:page==='translation'?['中英对照','搭配回忆','整句回忆','批改记录']:[];
   const words=page==='words';
   const available=tabs.map((t,i)=>{
     if(page==='writing'&&i<3&&!lists.writing.some(x=>x.topic===filter&&x.paragraph===i+1))return '';
-    if(page==='translation'&&i===3&&!row?.note)return '';
-    return button('tab:'+i,t,i===mode?'on':'');
+    if(page==='translation'&&i===3&&!row?.note&&!row?.revisions?.length)return '';
+    return `<button data-do="tab:${i}" class="${i===mode?'on':''}" aria-pressed="${i===mode}">${t}</button>`;
   }).join('');
   const controls=words? select([['','全部单词'],['待学词表','待学词表'],['不熟词表','不熟词表'],['例句精读','例句精读'],...topics])+
     `<label class="meaning-pref"><input id="default-meaning" type="checkbox" ${studio.preferences.showMeaning?'checked':''}>默认显示释义</label>`+
     button('shuffle',icon('shuffle')+(shuffled?'顺序练习':'乱序练习'),'push shuffle',shuffled?'顺序练习':'乱序练习'):
-    `<div class="tabs">${page==='exam'?`<span class="on">${row?.imported?'导入练习':'原创模拟'}</span>`+button('paper','打开本机真题 '+icon('up')):''}${available}</div><div class="push">${select(topics)}</div>`;
+    `<div class="tabs">${page==='exam'?`<span class="on">${row?.imported?'导入记录':'原创模拟'}</span>`+button('paper','打开本机真题 '+icon('up')):''}${available}</div><div class="push">${select(topics)}</div>`;
   return `<section class="bar"><h1>${titles[page]}</h1>${controls}
     <span class="count">${num(idx)} / ${num(fullArticle?topics.length:deck.length)}</span>
     ${row?button('star',icon('star'),'favorite '+(state.stars.includes(row.key)?'saved':''),state.stars.includes(row.key)?'取消收藏':'收藏当前内容'):''}
@@ -220,8 +236,9 @@ function wing(art, pairs, caption='', hidden=false){
     if(!pairs[i])return '';
     const [en,cn,key]=pairs[i], concealed=hidden&&!openWords.has(i);
     const label=`<em lang="en" data-fit>${concealed?'······':html(en)}</em><span data-fit>${html(cn)}</span>`;
-    const action=key?'jump:'+key:'phrase:'+i;
-    return `<button class="feather" style="left:${x}%;top:${y}%;width:${w}%;--turn:${angle}deg" data-do="${action}" data-pair="${html(en+' · '+cn)}" title="${html(concealed?'点击查看搭配':en+' · '+cn)}">${label}</button>`;
+    const action=key&&!concealed?'jump:'+key:'phrase:'+i;
+    const hint=concealed?'展开第 '+(i+1)+' 组搭配，'+cn:en+' · '+cn;
+    return `<button class="feather${concealed?' hidden-pair':''}" style="left:${x}%;top:${y}%;width:${w}%;--turn:${angle}deg" data-do="${html(action)}" data-pair="${html(hint)}" title="${html(hint)}" aria-label="${html(hint)}">${label}</button>`;
   }).join('');
   return `<aside class="art ${art}" aria-label="${html(caption||'重点搭配')}"><img src="assets/${art}.png" alt="" draggable="false">${feathers}
     ${caption&&pairs.length?`<div class="annotation">${html(caption)}<svg viewBox="0 0 100 58" aria-hidden="true"><path d="M2 4Q23 49 96 47M84 32L96 47L75 54"/></svg></div>`:''}</aside>`;
@@ -250,90 +267,157 @@ function emphasized(str,part){
   if(!part||n<0)return html(str);
   return html(str.slice(0,n))+'<strong>'+html(str.slice(n,n+part.length))+'</strong>'+html(str.slice(n+part.length));
 }
+// Mark the point actually shown. Its source can be a previous revision.
+function modulePoint(){
+  if(!row || !(page==='translation'&&mode===1 || page==='writing'&&mode!==3))return null;
+  return row.points?.[pointIndex] || (row.focus?{id:row.key,text:row.focus,en:row.en}:null);
+}
+function activeSentence(){
+  const point=modulePoint();
+  if(!point)return row;
+  const old=point.en!==row.en && row.revisions?.findLast(item=>item.data.en===point.en);
+  return {...(old?old.data:row),en:point.en,focus:point.text};
+}
+function pointPicker(){
+  const count=row.points?.length||0;
+  if(!count||count===1&&row.focus)return '';
+  const current=modulePoint();
+  const label=current?'复盘点 '+(pointIndex+1)+' / '+count+(current.en===row.en?'':' · 早期版本'):'当前版本';
+  const nextIndex=pointIndex+1<count?pointIndex+1:row.focus?0:-1;
+  return `<div class="point-picker">
+    <span>${label}</span>
+    ${button('point:'+nextIndex,(nextIndex<0?'回到当前版本':'换一处')+' '+icon('right'))}
+  </div>`;
+}
+function moduleNotes(data){
+  if(!reveal)return '';
+  const tags=[data.date,data.tags].filter(Boolean).map(html).join('　·　');
+  const note=(data.note||'').split(/(?=【[^】]+】)/g).map(t=>`<p class="note">${html(t)}</p>`).join('');
+  return (tags?`<p class="lesson-tags">${tags}</p>`:'')+
+    (note?`<div class="lesson-note">${note}</div>`:'')+studio.history(row);
+}
+function uniquePairs(pairs){
+  const seen=new Set();
+  return pairs.filter(([a])=>{
+    const key=a.toLowerCase().trim();
+    if(seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
+function lessonPairs(data){
+  const pairs=[...(data.phrases||[])];
+  const group=data.note?.match(/【拓展词卡】\s*([^【]+)/)?.[1].trim();
+  if(group)for(const w of lists.words){
+    if(w!==row&&w.imported&&w.group===group)pairs.push([w.word,w.zh,w.key]);
+  }
+  return uniquePairs(pairs);
+}
+// Include the feather text in focus mode too, where illustrations are hidden.
+function phraseList(pairs){
+  if(!reveal||!pairs.length)return '';
+  return `<details class="phrase-list"><summary>相关表达 · ${pairs.length}</summary>
+    ${pairs.map(([en,cn,key])=>{
+      const label=`<i lang="en">${html(en)}</i> ${html(cn)}`;
+      return key?button('jump:'+key,label):`<p>${label}</p>`;
+    }).join('')}</details>`;
+}
+function recallActions(show,hide,unit='句'){
+  const back='上一'+unit, forward='下一'+unit;
+  return `<div class="actions compare-actions">
+    ${button('prev',icon('left')+'<span>'+back+'</span>','turn-page',back)}
+    ${button('reveal',reveal?hide:show,reveal?'':'pill blue')}
+    ${reveal?button('memory:no','没想起','pill')+button('memory:yes','想起了',primary):''}
+    ${button('next','<span>'+forward+'</span>'+icon('right'),'turn-page',forward)}
+  </div>`;
+}
 function flash(){
   const {word,en,zh,cn,phonetic,pos}=row;
-  const marked=state.hard.includes(row.key)?'不熟':state.known.includes(row.key)?'已掌握':'';
-  const visible=reveal?`<p class="meaning">${pos?`<i>${html(pos)}</i>`:''}${html(zh)}</p>
-    ${en?`<p class="example" lang="en">${emphasized(en,word)}</p><p class="cn">${html(cn)}</p>`:''}`:button('reveal','查看释义','pill');
-  const review=previousWords();
+  const marked=state.hard.includes(row.key)?'标记 · 不熟':state.known.includes(row.key)?'标记 · 会了':'';
+  const pairs=lessonPairs(row);
+  const recent=uniquePairs([...pairs,...previousWords()]);
   return `<div class="scene flash">
     <section class="copy">
       <button data-do="reveal" class="word" title="点击切换释义（空格）"><span lang="en" data-fit>${html(word)}</span>${line}</button>
       <div class="pronounce">${html(phonetic)} ${button('speak',icon('audio'),'speak','朗读单词')}<span>${html(marked||row.topic)}</span></div>
-      <div class="definition">${visible}</div>
-      <div class="actions">${prev('上一张')}${button('hard','不熟','pill')}${button('know','会了 '+icon('check'),primary)}${next('下一张')}</div>
+      <div class="definition">${reveal?`<p class="meaning">${pos?`<i>${html(pos)}</i>`:''}${html(zh)}</p>
+        ${en?`<p class="example" lang="en">${emphasized(en,word)}</p>`:''}
+        ${cn?`<p class="cn">${html(cn)}</p>`:''}${moduleNotes(row)}${phraseList(pairs)}`:
+        button('reveal','查看释义','pill')}</div>
+      ${reveal?recallActions('查看释义','收起','张'):'<div class="actions">'+prev('上一张')+next('下一张')+'</div>'}
+      <div class="word-flags"><span>手动标记</span>${button('hard','不熟')}${button('know','会了 '+icon('check'))}</div>
     </section>
-    ${wing('flight',review,review.length?'最近看过':'')}
+    ${wing('flight',recent,pairs.length?'相关表达':'最近看过')}
   </div>`;
 }
-function cloze(){
-  const index=window.studyFocusIndex(row.en,row.focus);
-  if(index>=0)return html(row.en.slice(0,index))+button('reveal','填入原词','gap')+html(row.en.slice(index+row.focus.length));
-  // Hide the longest complete phrase in the sentence. Never substitute markup into user input.
-  const parts=row.phrases.map(([a])=>a).filter(a=>row.en.toLowerCase().includes(a.toLowerCase())).sort((a,b)=>b.length-a.length);
-  const target=parts[0]||row.en.split(/\s/).sort((a,b)=>b.length-a.length)[0];
-  const i=row.en.toLowerCase().indexOf(target.toLowerCase());
-  return html(row.en.slice(0,i))+button('reveal','填入搭配','gap')+html(row.en.slice(i+target.length));
+function cloze(data){
+  const {en,focus}=data;
+  // Use a unique, whole phrase for older examples without a named point.
+  const target=focus||(data.phrases||[]).map(([a])=>a)
+    .filter(a=>window.studyFocusIndex(en,a)>=0).sort((a,b)=>b.length-a.length)[0];
+  const at=window.studyFocusIndex(en,target);
+  if(at<0)return reveal?html(en):'';
+  const hidden=button('reveal','回忆一下','gap','揭晓遮住的表达');
+  const answer='<strong>'+html(en.slice(at,at+target.length))+'</strong>';
+  return html(en.slice(0,at))+(reveal?answer:hidden)+html(en.slice(at+target.length));
 }
 function translation(){
-  const {zh,en,phrases,note}=row, focus=row.focus||phrases[2]?.[0]||phrases[0]?.[0]||'';
-  const phrase=phrases[1]||phrases[0];
-
-  const shown=reveal?(row.focus?studio.highlight(row):emphasized(en,focus)):mode===1?cloze():'';
-  const input=mode===2?`<textarea autocomplete="off" spellcheck="false" placeholder="写下你的译文，再和参考译文对照" aria-label="你的译文">${html(draft)}</textarea>`:'';
+  const data=activeSentence(), {zh,en}=data, pairs=lessonPairs(data);
+  const shown=mode===1?cloze(data):reveal?emphasized(en,data.focus||pairs[0]?.[0]||''):'';
   return `<div class="scene sentences">
     <section class="copy">
       <h2>原文</h2><p class="source ${zh.length>26?'small':''}">${html(zh)}</p>
       <div class="red-arrow">↓</div>
-      <h2>${mode===3?'用法提醒':mode===2&&!reveal?'自己试译':mode===1&&!reveal?'补全句子':'推荐译文'}</h2>
-      ${input}
-      ${mode===3?`<p class="note">${html(note)}</p>`:''}
-      ${shown?`<p class="english ${en.length>92||mode>1?'short':''}" lang="en">${shown}</p>`:!input?'<p class="prompt">先试着翻译，再对照答案。</p>':''}
-      ${mode===0&&reveal&&phrase?`<p class="phrase">重点搭配　<i>${html(phrase[0])}</i> · ${html(phrase[1])}</p>`:''}
-      <div class="actions">${button('reveal',reveal?'隐藏译文':mode===1?'查看答案':'显示译文',primary)}${next()}</div>
+      <h2>${reveal?(mode===3?'批改对照':'参考译文'):shown?'回忆这处搭配':'在心里译一遍'}</h2>
+      ${mode===1?pointPicker():''}
+      ${shown?`<p class="english ${en.length>92||mode>1?'short':''}" lang="en">${shown}</p>`:''}
+      ${moduleNotes(data)}${phraseList(pairs)}
+      ${recallActions('查看译文','隐藏译文')}
     </section>
-    ${wing('dive',phrases,'本句搭配',!reveal)}
+    ${wing('dive',pairs,'本句搭配',!reveal)}
   </div>`;
 }
 function writing(){
   const all=mode===3, learned=state.learnt.includes(row.key);
-  const hard=state.hard.slice(0,5).map(k=>byKey.get(k)).map(v=>[v.word,v.zh,v.key]);
-  const words=hard.slice();
-  const others=WRITING.filter(r=>r!==row&&r.topic===filter);
-  for(const pair of [row,...others].flatMap(r=>r.phrases)){
-    if(words.length===5)break;
-    if(!words.some(([p])=>p===pair[0])) words.push(pair);
-  }
-  const article=[1,2,3].map(part=>`<p>${deck.filter(r=>r.paragraph===part).map(r=>html(reveal?r.en:r.zh)).join(reveal?' ':'')}</p>`).join('');
+  const data=activeSentence();
+  const others=lists.writing.filter(r=>r!==row&&r.topic===filter);
+  const pairs=uniquePairs([...lessonPairs(data),...others.flatMap(r=>r.phrases||[])]);
+  const article=[1,2,3].map(part=>deck.filter(r=>r.paragraph===part)
+    .map(r=>html(reveal?r.en:r.zh)).join(reveal?' ':'')).filter(Boolean).map(s=>`<p>${s}</p>`).join('');
   const title=all?filter:['开头立论','主体论证','结尾收束'][mode];
+  const lineText=data.focus?cloze(data):reveal?emphasized(data.en,pairs[0]?.[0]||''):'';
   return `<div class="scene writing">
     <section class="copy">
       <h2 class="writing-head">${html(title)} <i>Writing</i></h2>
-      ${all?`<div class="article">${article}</div>`:`${reveal?`<p class="english ${row.en.length>95?'short':''}" lang="en">${emphasized(row.en,row.phrases[1]?.[0]||row.phrases[0]?.[0]||'')}</p>`:''}
-      <p class="source small">${html(row.zh)}</p>
-      ${row.note?'<hr><p class="note">'+html(row.note)+'</p>':''}`}
-      <div class="actions">${button('reveal',reveal?'隐藏英文':'显示英文','pill')}
-      ${all?button('topicNext','下一篇 '+icon('right'),primary):button('learn',learned?'已背 '+icon('check'):'标记已背',primary)+next()}</div>
+      ${all?`<div class="article">${article}</div>`:`<p class="source small">${html(data.zh)}</p>
+        ${pointPicker()}
+        ${lineText?`<p class="english ${data.en.length>95?'short':''}" lang="en">${lineText}</p>`:''}
+        ${moduleNotes(data)}
+        ${reveal?button('learn',learned?'已背 '+icon('check'):'标记已背','learn-mark'):''}`}
+      ${phraseList(pairs)}
+      ${all?`<div class="actions">${button('reveal',reveal?'隐藏英文':'查看英文','pill')}${button('topicNext','下一篇 '+icon('right'),primary)}</div>`:
+         recallActions('查看英文','隐藏英文')}
     </section>
-    ${wing('pencil',words,hard.length?'不熟词与搭配':'本篇搭配',!reveal&&!hard.length)}
+    ${wing('pencil',pairs,'本篇搭配',!reveal)}
   </div>`;
 }
 function drill(){
-  const {choices,en,question,note,phrases}=row;
-  const listen=page==='listening',done=answer!==-1;
-  const options=choices.map((text,i)=>{
-    const flag=!done?'':i===row.answer?'correct':i===answer?'wrong':'';
-    return `<button data-do="option:${i}" class="${flag}" ${done?'disabled':''}><b>${'ABCD'[i]}</b><span>${html(text)}</span></button>`;
-  }).join('');
+  const {choices,en,question}=row;
+  const pairs=lessonPairs(row);
+  const listen=page==='listening';
   return `<div class="scene drill">
     <section class="copy">
-      ${listen?`<div class="mini">${button('speak',icon('play')+'播放听力',primary+' speak')}${button('reveal',reveal?'收起原文':'显示原文')}</div>`:''}
-      ${reveal?`<p class="passage" lang="en">${html(en)}</p>`:''}
-      <h2 lang="en">${html(question)}</h2><div class="options" lang="en">${options}</div>
-      ${done?`<p class="explain"><b>${answer===row.answer?'答对了':'答案是 '+'ABCD'[row.answer]}</b>${note?' · '+html(note):''}</p>`:''}
-      <div class="actions">${prev('上一题')}${next('下一题')}</div>
+      ${listen?`<div class="mini">${button('speak',icon('play')+'播放听力',primary+' speak')}${button('transcript',transcript?'收起原文':'显示原文')}</div>`:''}
+      ${!listen||transcript?`<p class="passage" lang="en">${html(en)}</p>`:''}
+      <h2 lang="en">${html(question)}</h2>
+      <details class="old-options"><summary>回看原题选项</summary>
+        <ol type="A" lang="en">${choices.map(t=>`<li>${html(t)}</li>`).join('')}</ol>
+      </details>
+      ${reveal?`<p class="reference"><strong>参考答案　${'ABCD'[row.answer]}</strong> <span lang="en">${html(choices[row.answer])}</span></p>`:''}
+      ${moduleNotes(row)}${phraseList(pairs)}
+      ${recallActions('查看解析','收起解析','题')}
     </section>
-    ${wing('dive',phrases,listen?'听力搭配':page==='exam'&&!row.imported?'原创模拟':'文中搭配',listen&&!reveal&&!done)}
+    ${wing('dive',pairs,listen?'听力搭配':'文中搭配',!reveal)}
   </div>`;
 }
 function fit(){
@@ -355,6 +439,20 @@ function render(){
   if(speech)updateSpeechButton();
   fit();document.fonts.ready.then(fit);
 }
+// Keep open comparisons and keyboard focus when only the current card changes.
+function refreshModule(){
+  const active=document.activeElement;
+  const command=app.contains(active)&&active.matches(':focus-visible')?active.dataset.do:'';
+  const opened=[...app.querySelectorAll('.copy details[open]')].map(d=>d.className);
+  render();
+  for(const details of app.querySelectorAll('.copy details')){
+    if(opened.includes(details.className))details.open=true;
+  }
+  if(command){
+    const target=[...app.querySelectorAll('[data-do]')].find(b=>b.dataset.do===command);
+    target?.focus({preventScroll:true});
+  }
+}
 function results(){
   const box=$('#results');
   const content=resultRows.slice(0,limit).map(it=>button('jump:'+it.key,
@@ -364,7 +462,9 @@ function results(){
 }
 function search(query){
   const q=query.trim().toLowerCase();
-  resultRows=[...byKey.values()].filter(r=>[r.topic,r.en,r.zh,r.cn,r.word,r.question,...(r.phrases||[]).flat()].join(' ').toLowerCase().includes(q));
+  const matches=r=>[r.topic,r.en,r.zh,r.cn,r.word,r.question,r.focus,r.note,r.tags,r.date,
+    ...(r.choices||[]),...(r.phrases||[]).flat()].join(' ').toLowerCase().includes(q);
+  resultRows=[...byKey.values()].filter(r=>!q||matches(r)||r.revisions?.some(item=>matches(item.data)));
   if(q)resultRows.sort((a,b)=>Number(b.word?.toLowerCase()===q)-Number(a.word?.toLowerCase()===q));
   limit=40;results();
 }
@@ -381,20 +481,20 @@ function openPanel(type){
   }else if(type==='library'){
     body=`<div class="library-import">${button('import','导入 Markdown '+icon('up'),primary)}
       ${imported.rows.length||imported.warning?button('manage','我的导入 · '+imported.rows.length):'<a href="examples/import-template.md" download>下载模板 ↓</a>'}</div>`+
-      sections.map(k=>button('jump:'+(state.pos[k]||lists[k][0].key),
+      notebook.links()+sections.map(k=>button('jump:'+(state.pos[k]||lists[k][0].key),
       `<b>${titles[k]}</b><span>${lists[k].length} ${k==='words'?'词':lists[k][0].choices?'题':'句'}</span>${icon('up')}`,'entry shelf')).join('')+
-      '<p>点击羽毛可以回看单词或查看搭配。练习时用 ← → 切换，空格显示或隐藏答案，按 / 搜索。</p>';
+      '<p>点羽毛回看词句。用 ← → 切换，按 / 搜索，按 F 进入专注模式。</p>';
   }else if(type==='erase'){
-    body=`<p>清除这个浏览器中的复习计划、收藏、进度、不熟词表和已背标记？已导入的材料会保留。清除后无法恢复。</p><div class="mini">${button('history','取消','pill')}${button('confirm','确认清除',primary)}</div>`;
+    body=`<p>清除这个浏览器中的复习计划、清单、复盘记录和手动标记？已导入的材料会保留。若已连接资料夹，清除操作也会同步。清除后无法恢复。</p><div class="mini">${button('history','取消','pill')}${button('confirm','确认清除',primary)}</div>`;
   }else{
     body=(type==='search'?'<input aria-label="搜索内容" autocomplete="off" type="search" placeholder="搜单词、中文、主题或搭配" spellcheck="false">':'')+
-      (type==='history'?`<div class="privacy"><p>${volatile?'本次进度暂时无法保存在浏览器里。':'学习记录仅保存在此浏览器。'}</p>${button('erase','清除记录')}</div>`:'')+
+      (type==='history'?`<div class="privacy"><p>${volatile?'本次进度暂时无法保存在浏览器里。':'保留最近看过的 40 条。复盘结果可在「复盘记录」里查看。'}</p>${button('erase','清除记录')}</div>`:'')+
       '<div id="results"></div>';
   }
   panel.innerHTML=`<div class="panel-head"><h2 id="panel-title">${title}</h2>${button('close',icon('close'),'','关闭')}</div>${body}`;
   if(!panel.open)panel.showModal();
   panel.scrollTop=0;
-  if(type==='import')bindImportPanel();
+  if(type==='import'){notebook.resetPreview();bindImportPanel()}
   if(type==='search'){const field=$('#panel input');field.focus();field.oninput=()=>search(field.value);search('')}
   if(type==='stars'||type==='history'){resultRows=state[type].map(k=>byKey.get(k));results()}
 }
@@ -426,22 +526,24 @@ function stopSpeech(){
 }
 function updateSpeechButton(){
   const b=$('.speak');if(!b)return;
-  const listening=page==='listening';
+  const listening=page==='listening'||page==='recall';
   b.innerHTML=icon(speech?'stop':listening?'play':'audio')+(listening?speech?'停止播放':'播放听力':'');
   b.setAttribute('aria-label',speech?'停止播放':listening?'播放听力':'朗读单词');
 }
 window.speechSynthesis?.getVoices();
-async function speak(){
+async function speak(lesson=row){
   if(speech){stopSpeech();return}
-  const synth=window.speechSynthesis, current=row;
+  if(!lesson)return;
+  const synth=window.speechSynthesis, trigger=$('.speak');
   if(synth&&!synth.getVoices().length)await new Promise(resolve=>{synth.addEventListener('voiceschanged',resolve,{once:true});setTimeout(resolve,800)});
-  if(row!==current)return;
+  if(!trigger?.isConnected||speech)return;
   const voice=synth?.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-US')-Number(a.lang==='en-US'))[0];
   if(!voice){
-    if(page==='listening'){reveal=true;render()}
+    if(page==='listening'){transcript=true;render()}
+    if(page==='recall'&&$('.recall-text'))$('.recall-text').open=true;
     toast('未找到本机英文语音，请在系统中安装英语语音。');return;
   }
-  const utterance=new SpeechSynthesisUtterance(row.word||row.en);
+  const utterance=new SpeechSynthesisUtterance(lesson.word||lesson.en);
   utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=page==='words'?.81:.94;
   speech=utterance;updateSpeechButton();
   utterance.onend=utterance.onerror=e=>{
@@ -484,7 +586,8 @@ function action(name){
     case 'deleteImports':deleteImports();break;
     case 'more':limit+=40;results();break;
     case 'confirm':
-      state=emptyState();drafts.clear();studio.reset();
+      if(!notebook.canSave){toast('请先处理本机存储警告');break}
+      state=emptyState();studio.reset();
       try{localStorage.removeItem(storage)}catch{volatile=true}
       history.replaceState(null,'','#home');start('home');toast('学习记录已清除');break;
     case 'navigate':panel.close();location.hash=arg;break;
@@ -500,9 +603,14 @@ function action(name){
     case 'hard':markWord(true);break;
     case 'know':markWord(false);break;
     case 'shuffle':shuffled=!shuffled;chooseFilter(filter);break;
-    case 'reveal':reveal=!reveal;openWords.clear();render();updateSpeechButton();break;
+    case 'reveal':reveal=!reveal;openWords.clear();refreshModule();break;
     case 'speak':speak();break;
-    case 'option':answer=Number(arg);render();updateSpeechButton();break;
+    case 'transcript':transcript=!transcript;refreshModule();break;
+    case 'point':{
+      if(!row?.points?.[Number(arg)]&&!(arg==='-1'&&row?.points?.length&&!row.focus))break;
+      pointIndex=Number(arg);openWords.clear();reveal=false;
+      studio.arrive(row);render();break;
+    }
     case 'topicNext':{
       const topics=topicList(page);
       chooseFilter(topics[(topics.indexOf(filter)+1)%topics.length]);break;
@@ -510,11 +618,12 @@ function action(name){
     case 'learn':{
       const done=state.learnt.includes(row.key);
       state.learnt=done?state.learnt.filter(k=>k!==row.key):[...state.learnt,row.key];
-      save();render();toast(done?'已取消已背标记':'已标记为背过');break;
+      studio.mark(row,'learnt',!done);
+      save();refreshModule();toast(done?'已取消已背标记':'已标记为背过');break;
     }
     case 'phrase':{
       const i=Number(arg);
-      if(!reveal&&!openWords.has(i)){openWords.add(i);render();updateSpeechButton()}
+      if(!reveal&&!openWords.has(i)){openWords.add(i);refreshModule()}
       else toast($(`[data-do="phrase:${i}"]`).dataset.pair);
       break;
     }
@@ -548,10 +657,6 @@ app.addEventListener('change',e=>{
 });
 app.addEventListener('input',e=>{
   const field=e.target;
-  if(field.matches('.sentences textarea')&&row){
-    draft=field.value;
-    if(draft)drafts.set(row.key,draft);else drafts.delete(row.key);
-  }
   if(field.id==='word-position'){
     const i=field.valueAsNumber, pct=(i-1)*100/Math.max(1,deck.length-1);
     field.style.setProperty('--at',pct+'%');
@@ -579,15 +684,15 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();step(key==='arrowright'?1:-1);return;
   }
   let command;
-  if(key===' '&&!e.target.closest('button,a')){
-    if(['words','translation','writing'].includes(page))command='reveal';
+  if(key===' '&&!e.target.closest('button,a,summary')){
+    if(['words','translation','writing','reading','exam'].includes(page))command='reveal';
     if(page==='listening')command='speak';
   }
   if(page==='words'&&key==='m')command='hard';
   if(page==='words'&&key==='k')command='know';
   if(page==='translation'&&key==='m')command='star';
   if(page==='writing'&&mode!==3&&key==='k')command='learn';
-  if(row.choices&&answer<0&&/^[a-d]$/.test(key))command='option:'+'abcd'.indexOf(key);
+  if(page==='listening'&&key==='r')command='reveal';
   if(command){e.preventDefault();if(!e.repeat)action(command)}
 });
 window.addEventListener('hashchange',()=>{start(pageKey());window.scrollTo(0,0)});
@@ -612,7 +717,7 @@ function importBody(type){
       ${button('jump:'+g.ids[0],`<span>${labels[g.page]}</span><b>${html(g.name)}</b><small>${g.ids.length} 条</small>`+icon('up'),'entry')}
       ${button('forget:'+i,'移除','forget','移除「'+g.name+'」')}</div>`).join('');
     return `<div class="import-footer">${button('openDesk','回到复盘台 '+icon('up'),primary)}${button('plan','复习计划')}</div>
-      <p id="import-summary">${html(imported.warning)||'选择分组查看原文。笔记只保存在此浏览器。'}</p>${groups}
+      <p id="import-summary">${html(imported.warning)||'选择分组回看原文。可从资料库备份笔记。'}</p>${groups}
       <div class="import-footer">${button('import','导入 Markdown',primary)}
       ${button('forget:all','清除全部导入','forget')}</div>`;
   }
@@ -621,7 +726,7 @@ function importBody(type){
       <div class="import-footer">${button('manage','取消','pill')}${button('deleteImports','确认移除',primary)}</div><p id="import-message" role="alert"></p>`;
   }
   return `<div class="md-import">
-    <p>收录今天的词句、原译和批改，按天回看。预览后再决定何时复习，仅保存在此浏览器。</p>
+    <p>收录词句、原译和批改。确认前不会改变已有笔记。</p>
     <label class="drop-area">
       <input type="file" accept=".md,.markdown" aria-label="选择 Markdown 文件">
       <strong>选择文件 ${icon('up')}</strong><span>也可以把 .md 文件拖到这里</span>
@@ -632,7 +737,7 @@ function importBody(type){
       ${button('scan','预览内容','pill')}</div>
     <details class="capture-help"><summary>让 AI 把今天的批改整理成笔记</summary>
       <p>在可以访问项目的助手中用 <b>$cet6-capture</b>，也可以把下面这段话发到原批改对话。</p>
-      <textarea readonly id="capture-prompt" aria-label="整理批改的提示词">把我今天指定的翻译或写作批改整理成六级自习室的 UTF-8 Markdown 文件。保留首次作答，只写有依据的讲评，去掉个人信息。用「## 翻译」或「## 写作」加标准 Markdown 表格，一句一行，列为 主题 | 中文 | 英文 | 搭配 | 提示 | 复盘点。写作另加「段落」列，填开头、主体、结尾之一。英文填定稿，提示里按需保留【原译】【亮点】【改进】。复盘点填我原来写错的地方在定稿中对应的正确词或短语，必须逐字匹配且只出现一次，没把握就留空。搭配最多四组，格式为英文=中文；英文=中文。额外的生词用「## 单词」加单词 | 释义 | 分组表。表头下要有分隔行，不加代码围栏、外链或 HTML。</textarea>
+      <textarea readonly id="capture-prompt" aria-label="整理批改的提示词">请读完我指定的整段聊天或附件，按题区分我的历次作答、AI 讲评和定稿。先集中追问材料中缺失的关键原因，例如我当时为什么这样写，未知可留空。不要臆测经历或保存无关聊天。预告新增、补充、重复和待确认项，再给我六级自习室可直接导入的 UTF-8 Markdown。用 ## 翻译 或 ## 写作 加标准表格，列为 编号 | 主题 | 中文 | 英文 | 搭配 | 提示 | 复盘点 | 日期 | 标签。已有编号沿用，新题可空。各版分行，写作加段落。英文填定稿，提示保留【原译】【亮点】【改进】【个人思考】【AI 推测】【补充】，没有的省略。复盘点从定稿原样摘取唯一出现的完整词或短语，多处用中文分号隔开。搭配最多四组，写成 英文=中文；英文=中文。其余放 ## 单词 的 单词 | 释义 | 分组 表，每句总共最多 10 条短语，不凑数。每张表保留分隔行，不要个人信息、外链、HTML 或代码围栏。</textarea>
       ${button('copyPrompt','复制整理提示','pill')}<p id="copy-status" role="status"></p>
     </details>
     <div id="preview-md" aria-live="polite"></div>
@@ -652,6 +757,7 @@ function bindImportPanel(){
   $('#paste-md textarea').oninput=clearPreview;
 }
 function clearPreview(){
+  notebook.resetPreview();
   pendingImport=null;
   $('.drop-area').reading=null;
   $('#preview-md').replaceChildren();
@@ -686,11 +792,15 @@ function previewImport(source){
   clearPreview();
   const result=imported.preview(source);
   const {items,errors,skipped}=result;
+  const merged=items.filter(v=>v.mergeId);
+  result.exclude=new Set();
   const totals=groupsFor(items).map(g=>`<span>${labels[g.page]} · ${html(g.name)}　${g.ids.length}</span>`).join('');
   const issues=errors.slice(0,8).map(e=>`<li>第 ${e.line} 行　${html(e.message)}</li>`).join('');
   const note=[skipped?`重复 ${skipped} 条`:'',errors.length?`格式有误 ${errors.length} 条`:''].filter(Boolean).join('，');
   pendingImport=result;
   $('#preview-md').innerHTML=`<h3>预览 · 可导入 ${items.length} 条</h3>
+    ${items.length?'<p>新增 '+(items.length-merged.length)+' 条 · 追加 '+merged.length+' 条 · 新复盘点 '+items.reduce((sum,v)=>sum+(v.addedFocuses||0),0)+' 处</p>':''}
+    ${merged.length?'<p>同题更新会保留旧版本和排期。请核对下面的合并项。</p>'+merged.map((v,i)=>'<label class="paper-choice"><input type="checkbox" checked data-merge="'+i+'"><span>'+html(v.data.word||v.data.zh||v.data.question)+'<small>追加到「'+html(byKey.get(v.mergeId)?.title)+'」 · '+html(v.mergeId)+'</small></span></label>').join(''):''}
     ${note?`<p>将跳过${note}。</p>`:''}
     ${issues?`<ul>${issues}</ul>`:''}
     ${items.length?`<div class="tally">${totals}</div>
@@ -699,6 +809,12 @@ function previewImport(source){
       <div class="import-footer">${button('cancelImport','取消','pill')}${button('importSave','确认导入 '+icon('check'),primary)}</div>`
     :`<p>${skipped&&!errors.length?'这些资料已经导入过了。':'请对照模板检查表头。单词也可以写成「- nuance：细微差别」。'}</p>`}`;
   if(items.length){
+    for(const box of document.querySelectorAll('[data-merge]'))box.onchange=()=>{
+      const entry=merged[box.dataset.merge];
+      result.exclude[box.checked?'delete':'add'](entry);
+      $('#preview-md [data-do=importSave]').disabled=result.exclude.size===items.length;
+      $('#preview-md h3').textContent='预览 · 可导入 '+(items.length-result.exclude.size)+' 条';
+    };
     const details=$('#preview-md details');
     details.ontoggle=()=>{
       if(details.open&&!details.querySelector('li'))previewMore();
@@ -710,22 +826,29 @@ function previewMore(){
   const list=$('#md-rows'), {items}=pendingImport;
   const start=list.childElementCount;
   $('#preview-md [data-do="morePreview"]')?.remove();
-  for(const {page,data} of items.slice(start,start+30)){
+  for(const {page,data,revisions,mergeId} of items.slice(start,start+30)){
     const li=document.createElement('li');
-    li.textContent=[labels[page],data.word,data.zh,data.en,data.focus&&'复盘点「'+data.focus+'」',data.cn,data.question,...(data.choices||[]),data.note].filter(Boolean).join(' · ');
+    li.textContent=[mergeId?'同题追加':'新增',labels[page],data.date,data.tags,data.word,data.zh,data.en,data.focus&&'复盘点「'+(data.focuses||[data.focus]).join('、')+'」',data.cn,data.question,...(data.choices||[]),data.note,...(revisions||[]).flatMap(v=>[v.data.en,v.data.note])].filter(Boolean).join(' · ');
     list.append(li);
   }
   if(list.childElementCount<items.length)list.insertAdjacentHTML('afterend',button('morePreview','继续查看','pill'));
 }
 function saveImport(){
+  if(!notebook.canSave){$('#import-message').textContent='请先解决本机存储警告，再保存导入资料。';return}
   if(!pendingImport?.items.length)return;
   let added;
   const when=$('#first-review').value;
   const date=window.studySchedule.today();
-  try{added=imported.add(pendingImport.items,date)}
+  const approved=pendingImport.items.filter(v=>!pendingImport.exclude.has(v));
+  if(!approved.length)return;
+  const previous=new Set(approved.flatMap(v=>v.mergeId?window.studyVault.targets(byKey.get(v.mergeId)).map(t=>t.key):[]));
+  try{added=imported.add(approved,date)}
   catch(e){$('#import-message').textContent=e.message;return}
   indexImports(added);
-  const summary=studio.enroll(added.map(x=>x.id),when,date);
+  const fresh=added.flatMap(x=>window.studyVault.targets(byKey.get(x.id))).map(t=>t.key).filter(k=>!previous.has(k));
+  const summary=fresh.length?studio.enroll(fresh,when,date):'已保留历史版本，原有排期未变。';
+  notebook.changed();
+  notebook.received(!pendingImport.exclude.size);
   const n=added.length;
   pendingImport=null;
   render();
@@ -734,12 +857,15 @@ function saveImport(){
   $('#import-summary').textContent=summary;
 }
 function deleteImports(){
-  if(!removal)return;
+  if(!removal||!notebook.canSave)return;
   const ids=new Set(removal.ids);
   try{imported.remove(ids)}
   catch(e){$('#import-message').textContent=e.message;return}
-  for(const id of ids){byKey.delete(id);drafts.delete(id)}
-  studio.remove(ids);
+  const pointIds=new Set([...ids].flatMap(id=>window.studyVault.targets(byKey.get(id)).map(r=>r.key)));
+  for(const id of ids)byKey.delete(id);
+  for(const k of pointIds)byPoint.delete(k);
+  studio.remove(pointIds);
+  notebook.purge(ids);
   for(const p of sections){
     const keep=lists[p].filter(x=>!ids.has(x.key));
     lists[p].length=0;
@@ -765,4 +891,5 @@ panel.addEventListener('close',()=>{
   panel.replaceChildren();
 });
 studio.init();
+notebook.init();
 start(pageKey());

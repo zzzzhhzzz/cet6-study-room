@@ -86,7 +86,7 @@ test('批改样例只在确认后入库，按日期回看，跨年到期后按�
   assert.equal(await page.innerText('.week [data-do="day:2"] small'), '1');
 });
 
-test('真实文件导入，词汇自测遮住原错，拾羽只用第一次结果排期，移除导入同步清理', async t => {
+test('真实文件导入，搭配回忆遮住原错，拾羽只用第一次结果排期，移除导入同步清理', async t => {
   const page = await open(t, 'home');
   await click(page, 'import', '.cover');
   await page.setInputFiles('.drop-area input', path.join(root,'examples','translation-review.md'));
@@ -98,6 +98,10 @@ test('真实文件导入，词汇自测遮住原错，拾羽只用第一次结�
   assert.doesNotMatch(await page.innerText('.sentences .english'), /\binto\b/);
   await page.click('.gap');
   assert.equal(await page.innerText('.sentences .english strong'), 'into');
+  assert.equal(await page.locator('.art .feather').count(), 4);
+  await page.click('.phrase-list summary');
+  assert.match(await page.innerText('.phrase-list'), /a growing number of/);
+  assert.ok(await page.isVisible('.phrase-list [data-do="jump:'+word.id+'"]'));
   await click(page, 'star');
   await click(page, 'navigate:review');
   await click(page, 'plan');
@@ -139,6 +143,9 @@ test('真实文件导入，词汇自测遮住原错，拾羽只用第一次结�
 
 test('单词释义设置和专注模式能跨刷新保留，拖动与方向键准确跳词', async t => {
   const page = await open(t, 'words');
+  assert.equal(await page.isChecked('#default-meaning'), false);
+  assert.equal(await page.isVisible('.meaning'), false);
+  await page.click('#default-meaning');
   assert.equal(await page.isChecked('#default-meaning'), true);
   assert.ok(await page.isVisible('.meaning'));
   await page.click('#default-meaning');
@@ -181,13 +188,17 @@ test('单词释义设置和专注模式能跨刷新保留，拖动与方向键�
   assert.ok(await page.isVisible('.meaning'));
 });
 
-test('翻译切换模式不跳题，当前页面内保留每句草稿', async t => {
+test('翻译切换模式不跳题，整句回忆先只显示原文，揭晓后对照批改', async t => {
   const page = await open(t, 'translation');
   await click(page, 'tab:2');
   await click(page, 'next');
   await click(page, 'next');
   const original = await page.innerText('.source');
-  await page.fill('.sentences textarea', 'The doctor discussed the plan.');
+  assert.equal(await page.locator('.sentences :is(.english, .note, textarea)').count(), 0);
+  await page.keyboard.press('Space');
+  assert.match(await page.innerText('.english'), /doctor discusses/);
+  assert.ok(await page.isVisible('[data-do="memory:no"]'));
+  assert.ok(await page.isVisible('[data-do="memory:yes"]'));
   await click(page, 'tab:3');
   assert.equal(await page.innerText('.source'), original);
   assert.match(await page.innerText('.note'), /discuss/);
@@ -195,11 +206,114 @@ test('翻译切换模式不跳题，当前页面内保留每句草稿', async t 
   await click(page, 'next');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.innerText('.source'), original);
-  assert.equal(await page.inputValue('.sentences textarea'), 'The doctor discussed the plan.');
+  assert.equal(await page.locator('.sentences .english').count(), 0);
   await page.reload();
   assert.equal(await page.innerText('.source'), original);
-  assert.equal(await page.locator('.sentences textarea').count(), 1);
+  assert.equal(await page.locator('.sentences :is(.english, textarea)').count(), 0);
 });
+
+test('多个复盘点按切换后的项目记录，其他项目保留原排期', async t => {
+  const page = await open(t, 'home');
+  await click(page, 'import', '.cover');
+  await click(page, 'paste');
+  await page.fill('#paste-md textarea', [
+    '## 翻译', '',
+    '| 主题 | 中文 | 英文 | 搭配 | 提示 | 复盘点 | 标签 |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| 城市更新 | 工厂改造成了博物馆。 | They have turned a factory into a museum. | turn A into B=把 A 改成 B | 留意时态。 | into；have turned | 现在完成时 |'
+  ].join('\n'));
+  await click(page, 'scan');
+  await page.selectOption('#first-review', 'today');
+  await click(page, 'importSave');
+  const [entry] = await rows(page);
+  const [first, second] = entry.points;
+  const beforeReview = await plan(page);
+  await click(page, 'jump:'+entry.id, '#panel');
+  assert.doesNotMatch(await page.innerText('.english'), /into/);
+  await click(page, 'point:1');
+  assert.doesNotMatch(await page.innerText('.english'), /have turned/);
+  await page.click('.gap');
+  assert.equal(await page.innerText('.english strong'), 'have turned');
+  assert.match(await page.innerText('.lesson-tags'), /现在完成时/);
+  await click(page, 'memory:yes');
+  const afterReview = await plan(page);
+  assert.deepEqual(afterReview[first.id], beforeReview[first.id]);
+  assert.equal(afterReview[second.id].step, 1);
+  await page.keyboard.press('/');
+  await page.fill('#panel input[type="search"]', '现在完成时');
+  assert.ok(await page.isVisible('#results [data-do="jump:'+entry.id+'"]'));
+});
+
+test('同一题保留多次学习记录，旧复盘点使用当时的参考译文', async t => {
+  const page = await open(t, 'home');
+  await click(page, 'import', '.cover');
+  await click(page, 'paste');
+  await page.fill('#paste-md textarea', [
+    '## 翻译', '',
+    '| 中文 | 英文 | 提示 | 复盘点 |',
+    '| --- | --- | --- | --- |',
+    '| 孩子们能上网了。 | Children have access to the Internet. | 留意介词。 | access to |',
+    '| 孩子们能上网了。 | Children can now go online. | 补上时间信息。 | go online |'
+  ].join('\n'));
+  await click(page, 'scan');
+  await click(page, 'importSave');
+  const saved = await rows(page);
+  assert.equal(saved.length, 1);
+  await click(page, 'jump:'+saved[0].id, '#panel');
+  assert.match(await page.innerText('.english'), /can now/);
+  await page.click('.gap');
+  assert.match(await page.innerText('.lesson-note'), /时间信息/);
+  await page.click('.earlier summary');
+  assert.match(await page.innerText('.earlier'), /留意介词/);
+  await click(page, 'point:0');
+  assert.match(await page.innerText('.point-picker'), /早期版本/);
+  assert.doesNotMatch(await page.innerText('.english'), /access to/);
+  await page.click('.gap');
+  assert.equal(await page.innerText('.english strong'), 'access to');
+  assert.match(await page.innerText('.lesson-note'), /留意介词/);
+});
+
+test('作文分段回忆，主题搭配和已背标记随英文揭晓', async t => {
+  const page = await open(t, 'writing');
+  assert.ok(await page.isVisible('.writing .source'));
+  assert.equal(await page.locator('.writing .english').count(), 0);
+  assert.ok(await page.isVisible('.pencil .hidden-pair'));
+  await click(page, 'reveal', '.actions');
+  assert.ok(await page.isVisible('.writing .english'));
+  assert.ok(await page.isVisible('.phrase-list summary'));
+  await click(page, 'learn');
+  assert.match(await page.innerText('.learn-mark'), /已背/);
+  await click(page, 'tab:3');
+  assert.ok(await page.isVisible('.writing .article'));
+  assert.equal(await page.locator('.writing .learn-mark').count(), 0);
+});
+
+for (const route of ['reading', 'exam', 'listening']) {
+  test(route + ' 在手机上可回看选项、对照答案，无选择题操作和自动判分', async t => {
+    const page = await open(t, route);
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await page.locator('.drill :is(textarea,.reference,.note,[data-do^="option:"])').count(), 0);
+    await page.keyboard.press('a');
+    assert.equal(await page.locator('.drill .reference').count(), 0);
+    await page.click('.old-options summary');
+    assert.equal(await page.locator('.old-options li:visible').count(), 4);
+    if (route === 'listening') {
+      assert.equal(await page.locator('.passage').count(), 0);
+      await click(page, 'transcript');
+      assert.ok(await page.isVisible('.passage'));
+      assert.equal(await page.locator('.reference').count(), 0);
+    }
+    await page.locator('.drill h2').click();
+    await page.keyboard.press(route === 'listening' ? 'r' : 'Space');
+    assert.ok(await page.isVisible('.reference'));
+    assert.equal(await page.locator('.old-options li:visible').count(), 4);
+    assert.ok(await page.isVisible('.lesson-note'));
+    assert.ok(await page.isVisible('.drill [data-do="memory:yes"]'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await click(page, 'next');
+    assert.equal(await page.locator('.drill .reference').count(), 0);
+  });
+}
 
 test('旧版无收录日期、无复盘点的笔记保留原始进度，手动加入计划', async t => {
   const page = await open(t, 'home');

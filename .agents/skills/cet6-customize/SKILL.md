@@ -19,13 +19,14 @@ description: 为六级自习室解释、预览或修改本地网页的字体、�
 | 目标 | 文件与定位词 |
 | --- | --- |
 | 导航、按钮、页脚 | `style.css` 的 `body,button,select,input,textarea`、`.bar`、`.tabs`、`.actions`、`footer button` |
-| 复盘台、专注模式和单词进度 | `review.js`、`review.css` 的 `.review-desk`、`.focus-mode`、`.scrub`。默认释义在单词页切换，复习间隔在复盘台的「复习计划」调整 |
+| 复盘台、专注模式和单词进度 | `review.js`、`review.css` 的 `.review-desk`、`.focus-mode`、`.scrub`。默认释义在单词页切换，内置排期在复盘台的「复习计划」调整或暂停。用户想组复盘清单时交给 `cet6-review` |
+| 个人资料夹、清单、专题与记录 | `workspace.js` 和 `library.css`。做预览时只连接新的测试目录。仅改样式无需改动 `folder.js`、`vault.js` 或学习资料 |
 | 拾羽 | `game.js`、`game.css` 的 `.fg`，一局最多五条。用虚构笔记验证，避免写入个人进度 |
 | 中文正文 | 闪卡释义 `.meaning`、例句译文 `.cn`、翻译与作文共用 `.source`、长句 `.source.small`、提示 `.note`、解析 `.explain` |
 | 英文、音标、混排 | `--italic`、`.word`、`.english`、`.article p,.passage`、`.pronounce` |
 | 纸张与配色 | `:root` 中的 `--paper`、`--ink`、`--blue`、`--red`，纸张颗粒来自 `body::after` |
-| 燕子与羽毛 | `app.js` 的 `positions` 每项为横向百分比、纵向百分比、角度、可用宽度百分比。`flight` 用于首页与闪卡，`dive` 用于翻译与选择题，`pencil` 用于写作。文字查 `.feather em` 和 `.feather span` |
-| 练习与翻页 | `toolbar()` 控制模式和筛选，`buildDeck()` 组题，`showRow()` 初始化显示，`step()` 翻页，`previousWords()` 取回顾词 |
+| 燕子与羽毛 | `app.js` 的 `positions` 每项为横向百分比、纵向百分比、角度、可用宽度百分比。`flight` 用于首页与闪卡，`dive` 用于翻译与材料回看，`pencil` 用于写作。文字查 `.feather em` 和 `.feather span` |
+| 练习与翻页 | `toolbar()` 控制模式和筛选，`buildDeck()` 组题，`showRow()` 初始化显示，`step()` 翻页，`lessonPairs()` 和 `previousWords()` 取关联表达和回顾词 |
 | 快捷键和提示 | 同时查看 `keydown`、`action()`、`shortcutHints()`、`.shortcuts` 与 `.shortcuts kbd`。改键后同步 README 的快捷键表 |
 
 ## 只在相关时处理字体

@@ -1,4 +1,4 @@
 interface:
-  display_name: "六级自习室 · 整理和导入资料"
-  short_description: "整理已有词表或题目，检查格式、重复和漏项，按需要导入本机浏览器"
-  default_prompt: "用 $cet6-import 把这份笔记整理成可导入的 Markdown，核对各模块条数和漏项，先交付文件。"
+  display_name: "六级自习室 · 导入与查重"
+  short_description: "校验知识增量，预览同题批改、复盘点和重复内容，按授权送到收件箱"
+  default_prompt: "用 $cet6-import 核对这批学习资料和已授权的个人知识库，先汇报新增、补充、重复及待确认项，再生成可导入的 Markdown。"

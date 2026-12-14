@@ -1,0 +1,18 @@
+{
+  "kind": "review-plan",
+  "version": 2,
+  "id": "urban-evening",
+  "title": "城市更新 · 介词和数量表达",
+  "description": "先回忆改造的搭配，再区别两种数量表达。",
+  "items": [
+    {
+      "knowledgeId": "urban-reuse",
+      "pointId": "urban-reuse",
+      "mode": "cloze"
+    },
+    {
+      "knowledgeId": "urban-count",
+      "mode": "recall"
+    }
+  ]
+}

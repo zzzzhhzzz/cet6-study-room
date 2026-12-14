@@ -1,0 +1,13 @@
+{
+  "kind": "marks",
+  "version": 2,
+  "libraryId": "sample-study-room",
+  "state": {
+    "pos": {},
+    "stars": [],
+    "history": [],
+    "hard": [],
+    "known": [],
+    "learnt": []
+  }
+}

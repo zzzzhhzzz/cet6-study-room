@@ -1,0 +1,62 @@
+{
+  "kind": "plans",
+  "version": 2,
+  "libraryId": "sample-study-room",
+  "plans": [
+    {
+      "kind": "review-plan",
+      "version": 2,
+      "id": "urban-evening",
+      "title": "城市更新 · 介词和数量表达",
+      "description": "先回忆改造的搭配，再区别两种数量表达。",
+      "items": [
+        {
+          "knowledgeId": "urban-reuse",
+          "pointId": "urban-reuse",
+          "mode": "cloze"
+        },
+        {
+          "knowledgeId": "urban-count",
+          "mode": "recall"
+        }
+      ]
+    },
+    {
+      "kind": "review-plan",
+      "version": 2,
+      "id": "mixed-demo",
+      "title": "从旧厂房到共享花园 · 六个模块",
+      "items": [
+        {
+          "knowledgeId": "urban-reuse",
+          "mode": "cloze"
+        },
+        {
+          "knowledgeId": "urban-count",
+          "mode": "recall"
+        },
+        {
+          "knowledgeId": "demo-writing-8",
+          "mode": "cloze"
+        },
+        {
+          "knowledgeId": "demo-reading-11",
+          "mode": "recall"
+        },
+        {
+          "knowledgeId": "demo-exam-12",
+          "mode": "recall"
+        },
+        {
+          "knowledgeId": "demo-listening-13",
+          "mode": "recall"
+        },
+        {
+          "knowledgeId": "urban-reuse",
+          "pointId": "pt-61ea51136a1eb39db39c889c",
+          "mode": "cloze"
+        }
+      ]
+    }
+  ]
+}

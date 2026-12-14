@@ -10,3 +10,25 @@ private/
 test-results/
 screenshots/
 *.pdf
+
+# Personal folders and browser downloads never belong in the repository.
+**/library.json
+**/knowledge/
+**/records/
+**/plans/
+**/inbox/
+**/backups/
+**/exports/
+六级自习室-个人备份-*.json
+六级自习室-知识包-*.md
+!examples/sample-library/library.json
+!examples/sample-library/knowledge/
+!examples/sample-library/records/
+!examples/sample-library/plans/
+!examples/sample-library/inbox/
+!examples/sample-library/backups/
+!examples/sample-library/exports/
+examples/sample-library/inbox/*
+examples/sample-library/backups/*
+examples/sample-library/exports/*
+!examples/sample-library/*/.gitkeep

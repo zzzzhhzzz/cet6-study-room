@@ -1,0 +1,4 @@
+interface:
+  display_name: "六级自习室 · 复盘清单"
+  short_description: "按用户的时间和主题选择已有知识，生成清单并读取真实复盘结果"
+  default_prompt: "用 $cet6-review 为我准备一份十五分钟的复盘清单。"

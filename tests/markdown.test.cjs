@@ -34,11 +34,11 @@ test('示例在没有 DOM、网络、文件和存储接口的环境中可完整�
 test('无标题词表、无外框表格、对齐标记、转义竖线和快捷列表可混排', () => {
   const {items, errors, skipped} = parse('\uFEFF' + [
     '释义 | 单词 | 未知列', ':---|---:|:---:', '甲\\|乙 | **either** | 无关内容',
-    '', '- Either：任一个', '- data: 数据', '- try out | 试用', '- **follow-up**：后续的'
+    '', '- Either：任一个', '- either：任一个', '- data: 数据', '- try out | 试用', '- **follow-up**：后续的'
   ].join('\r\n'));
   assert.deepEqual(errors, []);
   assert.equal(skipped, 1);
-  assert.deepEqual(items.map(r => r.data.word), ['either', 'data', 'try out', 'follow-up']);
+  assert.deepEqual(items.map(r => r.data.word), ['either', 'Either', 'data', 'try out', 'follow-up']);
   assert.deepEqual(items[0].data, {word: 'either', zh: '甲|乙', group: '我的导入', topic: '我的导入',
     en: '', cn: '', pos: '', phonetic: ''});
 });
@@ -77,7 +77,7 @@ test('防止链接、图片、HTML、路径或联系方式进入输出，报错�
 test('翻译与作文共享可选搭配和提示，句对按模块去重，段落可留空', () => {
   const {items, errors, skipped} = lines('## 翻译练习', '中文|英文|搭配|提示', '---|---|---|---',
     '春天来了。|Spring is here.|spring=春天；is here=来了|注意时态',
-    '春天来了。|SPRING IS HERE.', '下雨了。|It rains.', '## 作文', '中文|英文|段落', '---|---|---',
+    '春天来了。|SPRING IS HERE.|spring=春天；is here=来了|注意时态', '下雨了。|It rains.', '## 作文', '中文|英文|段落', '---|---|---',
     '春天来了。|Spring is here.', '花开了。|Flowers bloom.|主体', '草绿了。|Grass turns green.|结尾');
   assert.deepEqual(errors, []);
   assert.equal(skipped, 1);
